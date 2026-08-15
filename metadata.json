@@ -1,0 +1,8 @@
+{
+  "name": "Villa Lux Group",
+  "description": "Seydikemer'in doğasında özel havuzlu lüks tatil villaları, doğrudan rezervasyon ve müsaitlik takvimi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

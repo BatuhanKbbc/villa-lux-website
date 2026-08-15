@@ -1,0 +1,79 @@
+{
+  "siteSettings": {
+    "companyName": "Villa Lux Group",
+    "phone": "+90 537 019 71 53",
+    "phoneDisplay": "+90 537 019 71 53 (7/24 VIP Destek)",
+    "whatsappNumber": "905370197153",
+    "email": "info@luxgrouptr.com",
+    "address": "Seydikemer Merkez, Saklıkent Kanyonu Yolu, Fethiye - Muğla",
+    "instagramUrl": "https://www.instagram.com/villa___lux?igsh=dnk3bDVtNGczZzRk",
+    "facebookUrl": "https://facebook.com",
+    "defaultWeeklyDiscountPercent": 5,
+    "agencyCommissionSavingPercent": 18,
+    "airbnbIcalUrl": "https://www.airbnb.com/calendar/ical/1426703999556242871.ics?t=341cf3d6968f4f938d331f8f2d1d642d&locale=tr"
+  },
+  "villas": [
+    {
+      "id": "villa-lux",
+      "name": "Villa Lux",
+      "subtitle": {
+        "tr": "Seydikemer'in Doğasında Korunaklı Özel Havuzlu & Bahçeli Lüks Kaçış",
+        "en": "Luxury Secluded Private Pool & Garden Sanctuary in Seydikemer Nature"
+      },
+      "location": "Seydikemer / Muğla (Saklıkent Kanyonu Yolu)",
+      "registrationNumber": "48-10925",
+      "description": {
+        "tr": "Doğayla iç içe, şık ve modern tasarımıyla öne çıkan Villa Lux, konforlu ve keyifli bir konaklama deneyimi sunar. Özel havuzu, geniş bahçesi ve zarif dekorasyonu ile misafirlerine huzurlu bir ortam sağlar. Şehrin kalabalığından uzak, unutulmaz bir tatil için Villa Lux sizi bekliyor!",
+        "en": "Embraced by nature with a chic and modern design, Villa Lux offers a comfortable and pleasant vacation experience. With its private pool, large garden, and elegant decoration, it provides a peaceful sanctuary for its guests. Far from the city crowds, Villa Lux awaits you for an unforgettable holiday!"
+      },
+      "bedrooms": 4,
+      "bathrooms": 3,
+      "maxGuests": 8,
+      "poolSize": "8.00m x 4.00m (Derinlik 1.50m - %100 Korunaklı)",
+      "distanceToSea": "25 km (Patara / Ölüdeniz)",
+      "distanceToAirport": "65 km (Dalaman DLM)",
+      "distanceToMarket": "800 m",
+      "distanceToSaklikent": "8 km (10 Dk)",
+      "featuredImage": "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1600&q=80",
+      "seasonalPrices": [
+        {
+          "startDate": "2026-04-01",
+          "endDate": "2026-05-31",
+          "seasonName": { "tr": "Bahar Sezonu (Nisan - Mayıs)", "en": "Spring Season (Apr - May)" },
+          "pricePerNightTRY": 6500,
+          "minStayDays": 3
+        },
+        {
+          "startDate": "2026-06-01",
+          "endDate": "2026-06-30",
+          "seasonName": { "tr": "Erken Yaz Sezonu (Haziran)", "en": "Early Summer (June)" },
+          "pricePerNightTRY": 9500,
+          "minStayDays": 4
+        },
+        {
+          "startDate": "2026-07-01",
+          "endDate": "2026-08-31",
+          "seasonName": { "tr": "Yüksek Yaz Sezonu (Temmuz - Ağustos)", "en": "Peak Summer (July - August)" },
+          "pricePerNightTRY": 13500,
+          "minStayDays": 5
+        },
+        {
+          "startDate": "2026-09-01",
+          "endDate": "2026-09-30",
+          "seasonName": { "tr": "Sonbahar Başı Sezonu (Eylül)", "en": "Late Summer / Early Autumn (Sept)" },
+          "pricePerNightTRY": 10000,
+          "minStayDays": 4
+        },
+        {
+          "startDate": "2026-10-01",
+          "endDate": "2026-11-30",
+          "seasonName": { "tr": "Sakin Sezon (Ekim - Kasım)", "en": "Serene Autumn (Oct - Nov)" },
+          "pricePerNightTRY": 7000,
+          "minStayDays": 3
+        }
+      ],
+      "blockedDates": [],
+      "airbnbIcalUrl": "https://www.airbnb.com/calendar/ical/1426703999556242871.ics?t=341cf3d6968f4f938d331f8f2d1d642d&locale=tr"
+    }
+  ]
+}
