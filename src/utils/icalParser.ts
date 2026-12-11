@@ -51,7 +51,7 @@ export function parseIcalString(icsText: string): { events: CalendarEvent[]; blo
   const lines = cleanIcs.split(/\r\n|\n|\r/);
 
   let inEvent = false;
-  let currentEvent: Partial<CalendarEvent> = {};
+  let currentEvent: Partial<CalendarEvent> & { cancelled?: boolean } = {};
 
   const parseDateValue = (val: string): string => {
     // Format could be: 20260824 or 20260824T120000Z or VALUE=DATE:20260824
@@ -72,6 +72,8 @@ export function parseIcalString(icsText: string): { events: CalendarEvent[]; blo
       currentEvent = {};
     } else if (trimmed === 'END:VEVENT') {
       inEvent = false;
+      // İptal edilmiş rezervasyonlar takvimi bloklamaz
+      if (currentEvent.cancelled) continue;
       if (currentEvent.start && currentEvent.end) {
         const eventItem: CalendarEvent = {
           uid: currentEvent.uid || `event-${events.length}`,
@@ -100,6 +102,8 @@ export function parseIcalString(icsText: string): { events: CalendarEvent[]; blo
         currentEvent.uid = trimmed.substring(4).trim();
       } else if (trimmed.startsWith('DESCRIPTION:')) {
         currentEvent.description = trimmed.substring(12).trim();
+      } else if (/^STATUS(;[^:]*)?:\s*CANCELLED\s*$/i.test(trimmed)) {
+        currentEvent.cancelled = true;
       }
     }
   }

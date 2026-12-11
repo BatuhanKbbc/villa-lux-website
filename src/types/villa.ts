@@ -21,7 +21,7 @@ export interface SiteSettings {
   defaultWeeklyDiscountPercent: number;
   agencyCommissionSavingPercent: number;
   // Not: iCal linkleri güvenlik nedeniyle burada TUTULMAZ — sadece sunucudaki
-  // public/ical-config.php dosyasında bulunur (bkz. public/ical-proxy.php).
+  // sunucuda public_html dışındaki ical-config.php dosyasında bulunur (bkz. public/ical-proxy.php).
   carRentalWhatsappNumber?: string;
 }
 
@@ -109,7 +109,7 @@ export interface Villa {
   discountPercentage?: number;
   monthlyPrices?: Record<string, number>;
   blockedDates: string[]; // YYYY-MM-DD
-  // iCal linkleri (Airbnb/Booking.com) istemci verisinde tutulmaz — bkz. public/ical-config.php
+  // iCal linkleri (Airbnb/Booking.com) istemci verisinde tutulmaz — bkz. public/ical-proxy.php (config public_html dışında)
 }
 
 export interface Attraction {

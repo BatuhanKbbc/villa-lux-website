@@ -7,7 +7,7 @@
 // HİÇ gönderilmez. İstemci sadece villa kimliğini ve kaynağı söyler:
 //   /ical-proxy.php?villa=villa-lux&source=airbnb
 //   /ical-proxy.php?villa=villa-lux&source=booking
-// Gerçek linkler sunucudaki ical-config.php dosyasından okunur. Rastgele bir
+// Gerçek linkler public_html'in bir üst klasöründeki ical-config.php dosyasından okunur. Rastgele bir
 // URL çekmek (?url=...) MÜMKÜN DEĞİLDİR — açık proxy / SSRF riski yoktur.
 
 define('VILLALUX_ICAL_PROXY', true);
@@ -26,7 +26,9 @@ if (!preg_match('/^[a-z0-9-]{1,64}$/', $villa) || !preg_match('/^(airbnb|booking
     exit;
 }
 
-$configFile = __DIR__ . '/ical-config.php';
+// Yapılandırma web kökünün (public_html) DIŞINDA, bir üst klasörde durur;
+// böylece PHP çalışmasa bile tarayıcıdan erişilemez.
+$configFile = dirname(__DIR__) . '/ical-config.php';
 $config = is_file($configFile) ? require $configFile : [];
 $url = (is_array($config) && isset($config[$villa][$source])) ? trim((string) $config[$villa][$source]) : '';
 

@@ -10,7 +10,7 @@ create table if not exists private.admin_users (
 );
 
 insert into private.admin_users (user_id)
-select id from auth.users where email = 'admin@luxgrouptr.com'
+select id from auth.users where email = 'buraya admin e-postası'
 on conflict do nothing;
 
 create or replace function private.is_admin()

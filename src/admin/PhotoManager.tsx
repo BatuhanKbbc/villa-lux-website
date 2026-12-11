@@ -143,8 +143,16 @@ export const PhotoManager: React.FC = () => {
 
   const handleDelete = async (photo: PhotoRow) => {
     if (!confirm('Bu fotoğrafı silmek istediğine emin misin?')) return;
-    await supabase.storage.from(PHOTOS_BUCKET).remove([photo.storage_path]);
-    await supabase.from('photos').delete().eq('id', photo.id);
+    // Önce veritabanı kaydı: başarısız olursa dosyaya dokunma
+    const { error: dbError } = await supabase.from('photos').delete().eq('id', photo.id);
+    if (dbError) {
+      setStatusMessage(`Fotoğraf silinemedi: ${dbError.message}`);
+      return;
+    }
+    const { error: storageError } = await supabase.storage.from(PHOTOS_BUCKET).remove([photo.storage_path]);
+    if (storageError) {
+      setStatusMessage(`Kayıt silindi ama depolamadaki dosya silinemedi: ${storageError.message}`);
+    }
     loadPhotos(selectedVillaId);
   };
 

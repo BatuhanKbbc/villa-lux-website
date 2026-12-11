@@ -5,3 +5,4 @@ dist
 *.log
 # Gizli: Airbnb/Booking iCal linkleri sadece sunucuda tutulur
 public/ical-config.php
+ical-config.php
