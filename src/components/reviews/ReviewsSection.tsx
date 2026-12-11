@@ -14,8 +14,8 @@ import {
 } from 'lucide-react';
 
 export const ReviewsSection: React.FC = () => {
-  const { language, darkMode, villas } = useApp();
-  const villaId = villas[0]?.id || 'villa-lux';
+  const { language, darkMode, villas, selectedVilla } = useApp();
+  const villaId = selectedVilla?.id || villas[0]?.id || 'villa-lux';
 
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);

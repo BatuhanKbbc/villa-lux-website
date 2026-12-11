@@ -76,6 +76,12 @@ export interface VillaSEO {
 export interface Villa {
   id: string;
   name: string;
+  /**
+   * true ise villa sitede (liste, seçici, sitemap, ön-render) GÖSTERİLMEZ.
+   * Yeni bir villayı veriler/fotoğraflar hazırlanırken gizli eklemek için kullanılır;
+   * hazır olunca kaldırın veya false yapın.
+   */
+  hidden?: boolean;
   subtitle: LocalizedString;
   location: string;
   description: LocalizedString;

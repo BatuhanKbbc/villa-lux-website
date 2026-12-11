@@ -2,6 +2,7 @@ import { getUiText } from "../../ui-translations";
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
+import { useNavigate } from 'react-router-dom';
 import { RoomCategory } from '../../types/villa';
 import { fetchSiteImages, FEATURED_CARD_KEY, roomImageKey } from '../../lib/siteImages';
 import {
@@ -96,7 +97,9 @@ export const VillasSection: React.FC = () => {
     formatPrice,
     darkMode,
     siteSettings,
+    villas,
   } = useApp();
+  const navigate = useNavigate();
 
   const [categoryTab, setCategoryTab] = useState<RoomCategory>('all');
   const [amenitySearch, setAmenitySearch] = useState<string>('');
@@ -411,6 +414,41 @@ export const VillasSection: React.FC = () => {
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Villa seçici — portföyde birden fazla villa olduğunda otomatik görünür */}
+        {villas.length > 1 && (
+          <div className="mb-10 flex flex-wrap justify-center gap-3" role="tablist" aria-label={getUiText('Villalarımız', 'Our Villas', language)}>
+            {villas.map((v) => {
+              const active = v.id === selectedVilla.id;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => navigate(`/villa/${v.id}#villas-section`)}
+                  className={`flex items-center gap-3 pl-2 pr-5 py-2 rounded-2xl border text-left transition-all ${
+                    active
+                      ? 'bg-amber-500 border-amber-500 text-neutral-950 shadow-lg'
+                      : darkMode
+                      ? 'bg-neutral-900 border-neutral-800 text-neutral-200 hover:border-amber-500/50'
+                      : 'bg-white border-neutral-200 text-neutral-800 hover:border-amber-500/50 shadow-sm'
+                  }`}
+                >
+                  {v.featuredImage && (
+                    <img src={v.featuredImage} alt="" className="w-12 h-12 rounded-xl object-cover" loading="lazy" />
+                  )}
+                  <span>
+                    <span className="block font-serif font-bold text-sm sm:text-base">{v.name}</span>
+                    <span className={`block text-xs ${active ? 'text-neutral-900/80' : 'text-neutral-500'}`}>
+                      {v.bedrooms} {getUiText('Yatak Odası', 'Bedrooms', language)} · {v.maxGuests} {getUiText('Kişi', 'Guests', language)}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-10">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 font-semibold text-xs tracking-wider uppercase mb-3">
@@ -441,7 +479,7 @@ export const VillasSection: React.FC = () => {
             </div>
             <a
               href={`https://wa.me/${siteSettings?.whatsappNumber || '905370197153'}?text=${encodeURIComponent(
-                getUiText('Merhaba Villa Lux! Sitenizdeki Villa Lux\'ü inceledim. Portföyünüzdeki diğer farklı villa seçenekleri, kapasiteleri ve müsaitlikleri hakkında bilgi almak istiyorum.', 'Hello Villa Lux! I would like to inquire about your other available villa options, capacities, and rates in the region.', language)
+                getUiText(`Merhaba Villa Lux! Sitenizdeki ${selectedVilla.name} villasını inceledim. Portföyünüzdeki diğer farklı villa seçenekleri, kapasiteleri ve müsaitlikleri hakkında bilgi almak istiyorum.`, 'Hello Villa Lux! I would like to inquire about your other available villa options, capacities, and rates in the region.', language)
               )}`}
               target="_blank"
               rel="noopener noreferrer"
@@ -469,7 +507,7 @@ export const VillasSection: React.FC = () => {
                 <span>{selectedVilla.location}</span>
               </div>
               <h3 className="text-2xl sm:text-3xl font-serif font-bold mb-4">
-                {selectedVilla.name} • Seydikemer
+                {selectedVilla.name} • {selectedVilla.location.split(',').pop()?.split('/')[0].trim() || selectedVilla.location}
               </h3>
               
               <p className="text-sm sm:text-base leading-relaxed opacity-90 mb-6">
@@ -499,7 +537,7 @@ export const VillasSection: React.FC = () => {
                 >
                   <BedDouble className="w-5 h-5 text-amber-500 mb-1.5" />
                   <span className="font-bold text-sm">
-                    5 {getUiText('Oda & Salon', 'Rooms & Living', language)}
+                    {selectedVilla.bedrooms + 1} {getUiText('Oda & Salon', 'Rooms & Living', language)}
                   </span>
                   <span className="text-[11px] opacity-70">
                     {getUiText('Birleşik Salon & Mutfak', 'Open Kitchen & Living', language)}
@@ -631,7 +669,8 @@ export const VillasSection: React.FC = () => {
               </div>
             </div>
 
-            {/* Official Registration & Verification Card */}
+            {/* Official Registration & Verification Card — sadece tescil no'su olan villada */}
+            {selectedVilla.registrationNumber && (
             <div
               className={`p-6 rounded-3xl border flex items-start gap-4 ${
                 darkMode ? 'bg-amber-500/10 border-amber-500/30' : 'bg-amber-50/80 border-amber-200'
@@ -645,13 +684,14 @@ export const VillasSection: React.FC = () => {
                   {getUiText('T.C. Kültür ve Turizm Bakanlığı Belgeli', 'Officially Registered & Verified Holiday Villa', language)}
                 </h4>
                 <p className="text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 mb-2">
-                  {getUiText('Villa Lux, turizm amaçlı kiralanan konut izin belgesine sahiptir. Güvenli ve şeffaf tatil deneyimi sunar.', 'Villa Lux is officially licensed for holiday residential leasing.', language)}
+                  {getUiText(`${selectedVilla.name}, turizm amaçlı kiralanan konut izin belgesine sahiptir. Güvenli ve şeffaf tatil deneyimi sunar.`, `${selectedVilla.name} is officially licensed for holiday residential leasing.`, language)}
                 </p>
                 <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300">
-                  <span>{getUiText('Tescil Belge No', 'License No', language)}: {selectedVilla.registrationNumber || '48-10925'}</span>
+                  <span>{getUiText('Tescil Belge No', 'License No', language)}: {selectedVilla.registrationNumber}</span>
                 </div>
               </div>
             </div>
+            )}
           </div>
         </div>
 
@@ -1291,7 +1331,7 @@ export const VillasSection: React.FC = () => {
               </div>
               <div>
                 <h4 className="font-serif font-bold text-base sm:text-lg mb-0.5">
-                  {getUiText('Villa Lux’ta Hayalinizdeki Tatil İçin Tarih Seçin', 'Choose Dates for Your Dream Vacation at Villa Lux', language)}
+                  {getUiText(`${selectedVilla.name} için Hayalinizdeki Tatil Tarihlerini Seçin`, `Choose Dates for Your Dream Vacation at ${selectedVilla.name}`, language)}
                 </h4>
                 <p className="text-xs sm:text-sm opacity-80">
                   {getUiText('Komisyonsuz doğrudan rezervasyon avantajı ve 7/24 VIP ev sahibi desteği.', 'Zero agency commission and 24/7 direct host support.', language)}

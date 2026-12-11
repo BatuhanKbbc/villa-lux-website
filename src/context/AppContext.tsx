@@ -3,6 +3,9 @@ import { Language, Currency, Villa, SiteSettings } from '../types/villa';
 import { VILLAS_DATA } from '../data/villasData';
 import { fetchPhotosForVilla } from '../lib/photos';
 
+/** Sitede gösterilecek villalar (hidden: true olanlar hariç). */
+const VISIBLE_VILLAS: Villa[] = VILLAS_DATA.filter((v) => !v.hidden);
+
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   companyName: 'Villa Lux',
   phone: '+90 537 019 71 53',
@@ -61,8 +64,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, [language]);
   const [currency, setCurrency] = useState<Currency>('TRY');
   const [darkMode, setDarkMode] = useState<boolean>(false);
-  const [villas, setVillas] = useState<Villa[]>(VILLAS_DATA);
-  const [selectedVilla, setSelectedVilla] = useState<Villa | null>(VILLAS_DATA.length > 0 ? VILLAS_DATA[0] : null);
+  const [villas, setVillas] = useState<Villa[]>(VISIBLE_VILLAS);
+  const [selectedVilla, setSelectedVilla] = useState<Villa | null>(VISIBLE_VILLAS.length > 0 ? VISIBLE_VILLAS[0] : null);
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [activeTab, setActiveTab] = useState<string>('home');
   const [exchangeRates, setExchangeRates] = useState<{ [key in Currency]: number }>(DEFAULT_EXCHANGE_RATES);
@@ -90,7 +93,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // Fotoğraflar artık site-config.json yerine Supabase'den geliyor.
   useEffect(() => {
     const loadSiteConfig = async () => {
-      let baseVillas: Villa[] = VILLAS_DATA;
+      let baseVillas: Villa[] = VISIBLE_VILLAS;
       try {
         const response = await fetch(`/site-config.json?v=${new Date().getTime()}`);
         if (response.ok) {
@@ -99,7 +102,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             setSiteSettings((prev) => ({ ...prev, ...config.siteSettings }));
           }
           if (Array.isArray(config.villas) && config.villas.length > 0) {
-            baseVillas = config.villas.map((cfgVilla: any) => {
+            // site-config.json yalnızca içindeki villaların bilgilerini EZER; koddaki
+            // (villasData.ts) diğer villalar listeden düşmez. Böylece yeni villa sadece
+            // villasData.ts'e eklenince de görünür.
+            const cfgById = new Map<string, any>(config.villas.map((c: any) => [c.id, c]));
+            const configOnly = config.villas.filter((c: any) => !VILLAS_DATA.some((v) => v.id === c.id));
+            const merged = [...VILLAS_DATA.map((v) => cfgById.get(v.id) || v), ...configOnly];
+            baseVillas = merged.map((cfgVilla: any) => {
               const defaultVilla = VILLAS_DATA.find((v) => v.id === cfgVilla.id) || VILLAS_DATA[0];
               return {
                 ...defaultVilla,
@@ -125,7 +134,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                 otherThingsToNote: cfgVilla.otherThingsToNote || defaultVilla?.otherThingsToNote,
                 registrationNumber: cfgVilla.registrationNumber || defaultVilla?.registrationNumber,
               };
-            });
+            }).filter((v: Villa) => !v.hidden);
           }
         }
       } catch (e) {
@@ -134,7 +143,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
       const villasWithPhotos = await applyPhotosFromSupabase(baseVillas);
       setVillas(villasWithPhotos);
-      setSelectedVilla(villasWithPhotos[0] || null);
+      // /villa/:id sayfasında seçilmiş villa varsa koru; yoksa ilk villayı seç
+      setSelectedVilla((prev) => villasWithPhotos.find((v) => v.id === prev?.id) || villasWithPhotos[0] || null);
     };
     loadSiteConfig();
   }, []);

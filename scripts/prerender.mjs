@@ -128,7 +128,8 @@ function writeRoute(route, html) {
 }
 
 // --- 3) Rotalar --------------------------------------------------------------------
-const villa = VILLAS_DATA[0];
+const PUBLIC_VILLAS = VILLAS_DATA.filter((v) => !v.hidden);
+const villa = PUBLIC_VILLAS[0];
 const homeTitle = villa.seo?.metaTitle?.tr;
 const homeDesc = villa.seo?.metaDescription?.tr;
 const today = new Date().toISOString().slice(0, 10);
@@ -150,17 +151,22 @@ routes.push({
   page: { title: homeTitle, description: homeDesc, url: `${SITE_URL}/`, bodyHtml: homeBody },
 });
 
-for (const v of VILLAS_DATA) {
+for (const v of PUBLIC_VILLAS) {
+  const villaBody =
+    `<h1 style="font-size:28px;margin:0 0 12px;color:#fff">${esc(v.name)} – ${esc(v.location)}</h1>` +
+    `<p style="margin:0 0 16px">${v.bedrooms} yatak odalı, ${v.maxGuests} kişilik özel havuzlu ${esc(v.name)}. Komisyonsuz doğrudan rezervasyon için bize ulaşın.</p>` +
+    `<p style="margin:0 0 16px"><a href="/blog" style="${linkStyle}">Seydikemer &amp; Fethiye gezi rehberleri</a></p>` +
+    contactLine;
   routes.push({
     route: `/villa/${v.id}`,
     lastmod: today,
     changefreq: 'weekly',
     priority: '0.9',
     page: {
-      title: v.seo?.metaTitle?.tr || homeTitle,
-      description: v.seo?.metaDescription?.tr || homeDesc,
+      title: v.seo?.metaTitle?.tr || `${v.name} | Özel Havuzlu Kiralık Villa – ${v.location}`,
+      description: v.seo?.metaDescription?.tr || `${v.name}: ${v.bedrooms} yatak odalı, ${v.maxGuests} kişilik özel havuzlu kiralık villa. Komisyonsuz doğrudan rezervasyon.`,
       url: `${SITE_URL}/villa/${v.id}`,
-      bodyHtml: homeBody,
+      bodyHtml: villaBody,
     },
   });
 }

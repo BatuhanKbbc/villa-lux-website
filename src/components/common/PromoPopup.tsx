@@ -29,13 +29,12 @@ export const PromoPopup: React.FC = () => {
 
       // Gerçek, güncel sezon fiyatlarından en düşük gecelik fiyatı çek — kampanya
       // metnine sabit bir rakam yazmak yerine bu otomatik hesaplanır
-      const villaId = villas[0]?.id;
-      if (villaId) {
+      // Birden fazla villa varsa hepsinin içinden en düşük fiyat ("...'den başlayan")
+      if (villas.length > 0) {
         try {
-          const pricing = await fetchPricingData(villaId);
-          if (pricing.seasonPrices.length > 0) {
-            setMinNightPrice(Math.min(...pricing.seasonPrices.map((p) => p.price_per_night_try)));
-          }
+          const all = await Promise.all(villas.map((v) => fetchPricingData(v.id)));
+          const prices = all.flatMap((pr) => pr.seasonPrices.map((p) => p.price_per_night_try));
+          if (prices.length > 0) setMinNightPrice(Math.min(...prices));
         } catch (e) {
           // fiyat alınamazsa sadece yüzde gösterilir, sorun değil
         }
