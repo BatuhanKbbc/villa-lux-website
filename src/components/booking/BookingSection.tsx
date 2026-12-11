@@ -1,6 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { getUiText } from "../../ui-translations";
 import { useApp } from '../../context/AppContext';
 import { AirbnbCalendar } from './AirbnbCalendar';
+import { fetchPricingData, calculateTotalPrice, PricingData } from '../../lib/pricing';
+import { isRangeBlocked } from '../../utils/icalParser';
 import {
   Calendar,
   Users,
@@ -27,6 +30,7 @@ export const BookingSection: React.FC = () => {
     setBookingCheckIn,
     bookingCheckOut,
     setBookingCheckOut,
+    formatPrice,
   } = useApp();
 
   const checkIn = bookingCheckIn;
@@ -51,6 +55,20 @@ export const BookingSection: React.FC = () => {
     return Math.round((dt2.getTime() - dt1.getTime()) / (1000 * 60 * 60 * 24));
   }, [checkIn, checkOut]);
 
+  // Seçili villa için fiyatlandırma verisini (sezon fiyatları, özel gün fiyatları, temizlik ücreti) çek
+  const [pricingData, setPricingData] = useState<PricingData | null>(null);
+  useEffect(() => {
+    if (!selectedVilla?.id) return;
+    fetchPricingData(selectedVilla.id).then(setPricingData);
+  }, [selectedVilla?.id]);
+
+  const priceCalc = useMemo(() => {
+    if (!pricingData || !checkIn || !checkOut) return null;
+    return calculateTotalPrice(checkIn, checkOut, pricingData);
+  }, [pricingData, checkIn, checkOut]);
+
+  
+
   // Format date display for Turkish / English
   const monthNamesTr = [
     'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
@@ -62,7 +80,7 @@ export const BookingSection: React.FC = () => {
   ];
 
   const formatDateDisplay = (dateStr: string) => {
-    if (!dateStr) return language === 'tr' ? 'Seçiniz' : 'Select';
+    if (!dateStr) return getUiText('Seçiniz', 'Select', language);
     const parts = dateStr.split('-').map(Number);
     if (parts.length !== 3) return dateStr;
     const [y, m, d] = parts;
@@ -75,6 +93,12 @@ export const BookingSection: React.FC = () => {
     setCheckOut(newCheckOut);
   };
 
+  // AirbnbCalendar'dan senkronize edilen, gerçek zamanlı bloklu tarihler (Airbnb + Booking.com)
+  const [blockedDates, setBlockedDates] = useState<string[]>([]);
+  const isSelectedRangeBlocked =
+    !!checkIn && !!checkOut ? isRangeBlocked(checkIn, checkOut, blockedDates, true) : false;
+  const canSubmitBooking = !!checkIn && !!checkOut && !isSelectedRangeBlocked;
+
     // WhatsApp reservation request generator
   const handleWhatsAppBooking = () => {
     const villaName = selectedVilla?.name || 'Villa Lux Saklıkent';
@@ -83,34 +107,36 @@ export const BookingSection: React.FC = () => {
     let textEn = '';
 
     if (checkIn && checkOut) {
-      textTr = 'Merhaba Villa Lux Group! ' + villaName + ' için takviminizden müsait tarihleri seçtim ve doğrudan rezervasyon talebinde bulunmak istiyorum:\n\n' +
+      textTr = 'Merhaba Villa Lux! ' + villaName + ' için takviminizden müsait tarihleri seçtim ve doğrudan rezervasyon talebinde bulunmak istiyorum:\n\n' +
         '\uD83D\uDCC5 Giriş Tarihi: ' + formatDateDisplay(checkIn) + '\n' +
         '\uD83D\uDCC5 Çıkış Tarihi: ' + formatDateDisplay(checkOut) + '\n' +
         '\uD83C\uDF19 Konaklama Süresi: ' + nights + ' Gece\n' +
+        (priceCalc && !priceCalc.hasUnpricedNights ? '\uD83D\uDCB0 Tahmini Toplam Fiyat: ' + formatPrice(priceCalc.total) + '\n' : '') +
         '\uD83D\uDC65 Misafir Sayısı: ' + adults + ' Yetişkin' + (childrenCount > 0 ? ', ' + childrenCount + ' Çocuk' : '') + '\n' +
         (guestName ? '\uD83D\uDC64 İsim: ' + guestName + '\n' : '') +
         (guestPhone ? '\uD83D\uDCDE Telefon: ' + guestPhone + '\n' : '') +
         (specialNotes ? '\uD83D\uDCDD Özel Not: ' + specialNotes + '\n' : '') +
         '\n\uD83D\uDCCC Komisyonsuz doğrudan rezervasyon fiyat teklifi ve ön ödeme detaylarını öğrenebilir miyim?';
 
-      textEn = 'Hello Villa Lux Group! I have selected dates on your availability calendar for ' + villaName + ' and would like to request a direct booking:\n\n' +
+      textEn = 'Hello Villa Lux! I have selected dates on your availability calendar for ' + villaName + ' and would like to request a direct booking:\n\n' +
         '\uD83D\uDCC5 Check-in: ' + formatDateDisplay(checkIn) + '\n' +
         '\uD83D\uDCC5 Check-out: ' + formatDateDisplay(checkOut) + '\n' +
         '\uD83C\uDF19 Stay Duration: ' + nights + ' Nights\n' +
+        (priceCalc && !priceCalc.hasUnpricedNights ? '\uD83D\uDCB0 Estimated Total: ' + formatPrice(priceCalc.total) + '\n' : '') +
         '\uD83D\uDC65 Guests: ' + adults + ' Adults' + (childrenCount > 0 ? ', ' + childrenCount + ' Children' : '') + '\n' +
         (guestName ? '\uD83D\uDC64 Name: ' + guestName + '\n' : '') +
         (guestPhone ? '\uD83D\uDCDE Phone: ' + guestPhone + '\n' : '') +
         (specialNotes ? '\uD83D\uDCDD Note: ' + specialNotes + '\n' : '') +
         '\n\uD83D\uDCCC Could you please provide the direct booking no-commission rate offer and deposit details?';
     } else {
-      textTr = 'Merhaba Villa Lux Group! ' + villaName + ' için müsaitlik durumu, fiyat teklifi ve doğrudan rezervasyon olanakları hakkında bilgi almak istiyorum:\n\n' +
+      textTr = 'Merhaba Villa Lux! ' + villaName + ' için müsaitlik durumu, fiyat teklifi ve doğrudan rezervasyon olanakları hakkında bilgi almak istiyorum:\n\n' +
         '\uD83D\uDC65 Misafir Sayısı: ' + adults + ' Yetişkin' + (childrenCount > 0 ? ', ' + childrenCount + ' Çocuk' : '') + '\n' +
         (guestName ? '\uD83D\uDC64 İsim: ' + guestName + '\n' : '') +
         (guestPhone ? '\uD83D\uDCDE Telefon: ' + guestPhone + '\n' : '') +
         (specialNotes ? '\uD83D\uDCDD Özel Not: ' + specialNotes + '\n' : '') +
         '\n\uD83D\uDCCC En uygun müsait tarihler ve komisyonsuz fiyat teklifi hakkında bilgi alabilir miyim?';
 
-      textEn = 'Hello Villa Lux Group! I would like to inquire about availability, rates, and direct booking options for ' + villaName + ':\n\n' +
+      textEn = 'Hello Villa Lux! I would like to inquire about availability, rates, and direct booking options for ' + villaName + ':\n\n' +
         '\uD83D\uDC65 Guests: ' + adults + ' Adults' + (childrenCount > 0 ? ', ' + childrenCount + ' Children' : '') + '\n' +
         (guestName ? '\uD83D\uDC64 Name: ' + guestName + '\n' : '') +
         (guestPhone ? '\uD83D\uDCDE Phone: ' + guestPhone + '\n' : '') +
@@ -125,6 +151,7 @@ export const BookingSection: React.FC = () => {
 
   const handleQuickFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canSubmitBooking) return;
     setFormSent(true);
     handleWhatsAppBooking();
     setTimeout(() => setFormSent(false), 4000);
@@ -143,20 +170,16 @@ export const BookingSection: React.FC = () => {
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold text-xs tracking-wider uppercase mb-4 border border-amber-500/20 shadow-sm">
             <Award className="w-4 h-4 text-amber-500" />
             <span>
-              {language === 'tr'
-                ? '0% KOMİSYON • DOĞRUDAN REZERVASYON'
-                : '0% COMMISSION • DIRECT BOOKING'}
+              {getUiText('0% KOMİSYON • DOĞRUDAN REZERVASYON', '0% COMMISSION • DIRECT BOOKING', language)}
             </span>
           </div>
 
           <h2 className="text-3xl sm:text-5xl font-serif font-bold tracking-tight mb-4">
-            {language === 'tr' ? 'Rezervasyon & Müsaitlik Takvimi' : 'Booking & Availability Calendar'}
+            {getUiText('Rezervasyon & Müsaitlik Takvimi', 'Booking & Availability Calendar', language)}
           </h2>
 
           <p className="text-base sm:text-lg text-neutral-600 dark:text-neutral-400 leading-relaxed">
-            {language === 'tr'
-              ? 'Takvimimizden güncel müsait günleri inceleyin, doğrudan Lux Group güvencesiyle sıfır komisyon avantajıyla rezervasyon talebinde bulunun.'
-              : 'Check available dates on our calendar. Request your reservation directly under Lux Group guarantee with 0% platform commission.'}
+            {getUiText('Takvimimizden güncel müsait günleri inceleyin, doğrudan Villa Lux güvencesiyle sıfır komisyon avantajıyla rezervasyon talebinde bulunun.', 'Check available dates on our calendar. Request your reservation directly under Villa Lux guarantee with 0% platform commission.', language)}
           </p>
         </div>
 
@@ -168,7 +191,9 @@ export const BookingSection: React.FC = () => {
               checkIn={checkIn}
               checkOut={checkOut}
               onSelectDates={handleSelectDates}
-              icalUrl={siteSettings.airbnbIcalUrl}
+              villaId={selectedVilla?.id}
+              onBlockedDatesChange={setBlockedDates}
+              specialPriceDates={pricingData?.overrides.map((o) => o.override_date) || []}
             />
 
             {/* Direct Booking Guarantees Cards */}
@@ -179,10 +204,10 @@ export const BookingSection: React.FC = () => {
                 </div>
                 <div>
                   <h4 className="text-xs sm:text-sm font-bold text-neutral-900 dark:text-white mb-0.5">
-                    {language === 'tr' ? '%100 Güvenli' : '100% Secure'}
+                    {getUiText('%100 Güvenli', '100% Secure', language)}
                   </h4>
                   <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-tight">
-                    {language === 'tr' ? 'Doğrudan villa sahibi sözleşmesi' : 'Direct villa owner contract'}
+                    {getUiText('Doğrudan villa sahibi sözleşmesi', 'Direct villa owner contract', language)}
                   </p>
                 </div>
               </div>
@@ -193,10 +218,10 @@ export const BookingSection: React.FC = () => {
                 </div>
                 <div>
                   <h4 className="text-xs sm:text-sm font-bold text-neutral-900 dark:text-white mb-0.5">
-                    {language === 'tr' ? '%18 Komisyon Yok' : 'Zero Commission'}
+                    {getUiText('%18 Komisyon Yok', 'Zero Commission', language)}
                   </h4>
                   <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-tight">
-                    {language === 'tr' ? 'Acente aracı ücreti ödemeyin' : 'No third-party platform fees'}
+                    {getUiText('Acente aracı ücreti ödemeyin', 'No third-party platform fees', language)}
                   </p>
                 </div>
               </div>
@@ -207,10 +232,10 @@ export const BookingSection: React.FC = () => {
                 </div>
                 <div>
                   <h4 className="text-xs sm:text-sm font-bold text-neutral-900 dark:text-white mb-0.5">
-                    {language === 'tr' ? '7/24 VIP Asistan' : '24/7 VIP Concierge'}
+                    {getUiText('7/24 VIP Asistan', '24/7 VIP Concierge', language)}
                   </h4>
                   <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-tight">
-                    {language === 'tr' ? 'Anında rezervasyon teyidi' : 'Instant booking response'}
+                    {getUiText('Anında rezervasyon teyidi', 'Instant booking response', language)}
                   </p>
                 </div>
               </div>
@@ -222,15 +247,29 @@ export const BookingSection: React.FC = () => {
             <div className="flex items-center justify-between border-b border-neutral-800 pb-4">
               <div>
                 <span className="text-xs uppercase tracking-wider text-amber-400 font-bold block">
-                  {language === 'tr' ? 'Doğrudan Fiyat & Rezervasyon' : 'Direct Booking & Rate Request'}
+                  {getUiText('Doğrudan Fiyat & Rezervasyon', 'Direct Booking & Rate Request', language)}
                 </span>
                 <h3 className="text-xl font-bold text-white mt-0.5">
-                  {language === 'tr' ? 'Tarih ve Talep Özeti' : 'Booking Summary'}
+                  {getUiText('Tarih ve Talep Özeti', 'Booking Summary', language)}
                 </h3>
               </div>
-              <div className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                <span>{language === 'tr' ? 'Müsaitlik Açık' : 'Available'}</span>
+              <div
+                className={`px-3 py-1 rounded-full border text-xs font-bold flex items-center gap-1.5 ${
+                  isSelectedRangeBlocked
+                    ? 'bg-red-500/15 border-red-500/30 text-red-400'
+                    : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+                }`}
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    isSelectedRangeBlocked ? 'bg-red-400' : 'bg-emerald-400 animate-ping'
+                  }`}
+                ></span>
+                <span>
+                  {isSelectedRangeBlocked
+                    ? getUiText('Bu Tarihler Dolu', 'Dates Unavailable', language)
+                    : getUiText('Müsaitlik Açık', 'Available', language)}
+                </span>
               </div>
             </div>
 
@@ -239,7 +278,7 @@ export const BookingSection: React.FC = () => {
               <div className="space-y-1">
                 <div className="text-[11px] text-neutral-400 uppercase font-semibold flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5 text-amber-400" />
-                  <span>{language === 'tr' ? 'Giriş Tarihi' : 'Check-In'}</span>
+                  <span>{getUiText('Giriş Tarihi', 'Check-In', language)}</span>
                 </div>
                 <div className="text-sm sm:text-base font-bold text-amber-300">
                   {formatDateDisplay(checkIn)}
@@ -249,7 +288,7 @@ export const BookingSection: React.FC = () => {
               <div className="space-y-1 border-l border-neutral-800 pl-3">
                 <div className="text-[11px] text-neutral-400 uppercase font-semibold flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5 text-amber-400" />
-                  <span>{language === 'tr' ? 'Çıkış Tarihi' : 'Check-Out'}</span>
+                  <span>{getUiText('Çıkış Tarihi', 'Check-Out', language)}</span>
                 </div>
                 <div className="text-sm sm:text-base font-bold text-amber-300">
                   {formatDateDisplay(checkOut)}
@@ -260,16 +299,68 @@ export const BookingSection: React.FC = () => {
             {/* Total Nights Banner */}
             <div className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs sm:text-sm">
               <span className="text-neutral-300">
-                {language === 'tr' ? 'Seçilen Konaklama Süresi:' : 'Selected Duration:'}
+                {getUiText('Seçilen Konaklama Süresi:', 'Selected Duration:', language)}
               </span>
               <span className="font-bold text-amber-400">
                 {nights > 0
-                  ? `${nights} ${language === 'tr' ? 'Gece' : 'Nights'}`
-                  : language === 'tr'
-                  ? 'Lütfen çıkış tarihi seçiniz'
-                  : 'Please pick checkout'}
+                  ? `${nights} ${getUiText('Gece', 'Nights', language)}`
+                  : getUiText('Lütfen çıkış tarihi seçiniz', 'Please pick checkout', language)}
               </span>
             </div>
+
+            {/* Total Price Card */}
+            {checkIn && checkOut && priceCalc && (
+              <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 overflow-hidden">
+                {priceCalc.hasUnpricedNights ? (
+                  <div className="px-4 py-3 text-xs sm:text-sm text-amber-300 flex items-start gap-2">
+                    <Info className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>
+                      {getUiText(
+                        'Seçili tarihlerin bir kısmı için fiyat tanımlı değil. Net fiyat teklifi WhatsApp üzerinden iletilecektir.',
+                        'Pricing is not set for part of the selected dates. An exact quote will be sent via WhatsApp.',
+                        language
+                      )}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="px-4 py-3.5 space-y-1.5 text-xs sm:text-sm">
+                    <div className="flex items-center justify-between text-neutral-300">
+                      <span>
+                        {priceCalc.nights} {getUiText('gece', 'nights', language)}
+                      </span>
+                      <span>{formatPrice(priceCalc.subtotal)}</span>
+                    </div>
+                    {priceCalc.cleaningFeeTRY > 0 && (
+                      <div className="flex items-center justify-between text-neutral-300">
+                        <span>{getUiText('Temizlik Ücreti', 'Cleaning Fee', language)}</span>
+                        <span>{formatPrice(priceCalc.cleaningFeeTRY)}</span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between pt-2 mt-1 border-t border-emerald-500/20">
+                      <span className="font-bold text-white text-sm sm:text-base">
+                        {getUiText('Toplam Fiyat', 'Total Price', language)}
+                      </span>
+                      <span className="font-black text-emerald-400 text-base sm:text-lg">
+                        {formatPrice(priceCalc.total)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-neutral-500 pt-1">
+                      <span>{getUiText('İade Edilebilir Hasar Depozitosu (girişte alınır)', 'Refundable Damage Deposit (collected at check-in)', language)}</span>
+                      <span>{formatPrice(3000)}</span>
+                    </div>
+                    {priceCalc.minStayViolation && (
+                      <p className="text-[11px] text-amber-400 pt-1">
+                        {getUiText(
+                          `Bu sezon için minimum konaklama süresi ${priceCalc.minStayViolation.required} gecedir.`,
+                          `Minimum stay for this season is ${priceCalc.minStayViolation.required} nights.`,
+                          language
+                        )}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Guest Count Selector */}
             <div className="grid grid-cols-2 gap-4">
@@ -277,7 +368,7 @@ export const BookingSection: React.FC = () => {
               <div className="p-3.5 rounded-xl bg-neutral-900 border border-neutral-800">
                 <label className="block text-xs text-neutral-400 mb-1.5 flex items-center gap-1">
                   <Users className="w-3.5 h-3.5 text-amber-400" />
-                  <span>{language === 'tr' ? 'Yetişkin' : 'Adults'}</span>
+                  <span>{getUiText('Yetişkin', 'Adults', language)}</span>
                 </label>
                 <div className="flex items-center justify-between">
                   <button
@@ -302,7 +393,7 @@ export const BookingSection: React.FC = () => {
               <div className="p-3.5 rounded-xl bg-neutral-900 border border-neutral-800">
                 <label className="block text-xs text-neutral-400 mb-1.5 flex items-center gap-1">
                   <Users className="w-3.5 h-3.5 text-amber-400" />
-                  <span>{language === 'tr' ? 'Çocuk (0-12)' : 'Children'}</span>
+                  <span>{getUiText('Çocuk (0-12)', 'Children', language)}</span>
                 </label>
                 <div className="flex items-center justify-between">
                   <button
@@ -327,9 +418,13 @@ export const BookingSection: React.FC = () => {
             {/* Quick Contact Form */}
             <form onSubmit={handleQuickFormSubmit} className="space-y-3 pt-2">
               <div>
+                <label htmlFor="guest-name" className="block text-[11px] font-semibold text-neutral-400 mb-1">
+                  {getUiText('Adınız Soyadınız', 'Your Full Name', language)}
+                </label>
                 <input
+                  id="guest-name"
                   type="text"
-                  placeholder={language === 'tr' ? 'Adınız Soyadınız' : 'Your Full Name'}
+                  placeholder={getUiText('Adınız Soyadınız', 'Your Full Name', language)}
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
                   className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-400 transition-colors"
@@ -337,9 +432,13 @@ export const BookingSection: React.FC = () => {
               </div>
 
               <div>
+                <label htmlFor="guest-phone" className="block text-[11px] font-semibold text-neutral-400 mb-1">
+                  {getUiText('Telefon Numaranız', 'Phone Number', language)}
+                </label>
                 <input
+                  id="guest-phone"
                   type="tel"
-                  placeholder={language === 'tr' ? 'Telefon Numaranız (+90...)' : 'Phone Number'}
+                  placeholder={getUiText('Telefon Numaranız (+90...)', 'Phone Number', language)}
                   value={guestPhone}
                   onChange={(e) => setGuestPhone(e.target.value)}
                   className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-amber-400 transition-colors"
@@ -347,12 +446,14 @@ export const BookingSection: React.FC = () => {
               </div>
 
               <div>
+                <label htmlFor="guest-notes" className="block text-[11px] font-semibold text-neutral-400 mb-1">
+                  {getUiText('Özel İstekleriniz', 'Special Requests', language)}
+                </label>
                 <textarea
+                  id="guest-notes"
                   rows={2}
                   placeholder={
-                    language === 'tr'
-                      ? 'Özel istekleriniz, balayı veya aile konaklama talepleriniz...'
-                      : 'Special notes, honeymoon or family requests...'
+                    getUiText('Özel istekleriniz, balayı veya aile konaklama talepleriniz...', 'Special notes, honeymoon or family requests...', language)
                   }
                   value={specialNotes}
                   onChange={(e) => setSpecialNotes(e.target.value)}
@@ -360,21 +461,39 @@ export const BookingSection: React.FC = () => {
                 />
               </div>
 
+              {isSelectedRangeBlocked && (
+                <div className="flex items-start gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/25 text-xs text-red-300">
+                  <Info className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    {getUiText(
+                      'Seçtiğiniz tarih aralığı dolu görünüyor. Lütfen yukarıdaki takvimden müsait (yeşil) tarihleri seçin.',
+                      'Your selected date range appears to be booked. Please choose available (green) dates from the calendar above.',
+                      language
+                    )}
+                  </span>
+                </div>
+              )}
+
               {/* Primary Action Button: WhatsApp */}
               <button
                 type="submit"
-                className="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-neutral-950 font-bold text-sm sm:text-base shadow-xl hover:shadow-emerald-500/20 hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2.5"
+                disabled={!canSubmitBooking}
+                className={`w-full py-4 rounded-2xl font-bold text-sm sm:text-base shadow-xl transition-all flex items-center justify-center gap-2.5 ${
+                  canSubmitBooking
+                    ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-neutral-950 hover:shadow-emerald-500/20 hover:scale-[1.01] active:scale-[0.99]'
+                    : 'bg-neutral-800 text-neutral-500 cursor-not-allowed'
+                }`}
               >
                 {formSent ? (
                   <>
                     <CheckCircle2 className="w-5 h-5 fill-neutral-950" />
-                    <span>{language === 'tr' ? 'Yönlendiriliyor...' : 'Redirecting...'}</span>
+                    <span>{getUiText('Yönlendiriliyor...', 'Redirecting...', language)}</span>
                   </>
                 ) : (
                   <>
                     <MessageCircle className="w-5 h-5 fill-neutral-950" />
                     <span>
-                      {language === 'tr' ? 'WhatsApp ile Fiyat & Rezervasyon Al' : 'Request Booking via WhatsApp'}
+                      {getUiText('WhatsApp ile Fiyat & Rezervasyon Al', 'Request Booking via WhatsApp', language)}
                     </span>
                     <ArrowRight className="w-4 h-4" />
                   </>
@@ -388,7 +507,7 @@ export const BookingSection: React.FC = () => {
               >
                 <Phone className="w-4 h-4 text-amber-400" />
                 <span>
-                  {language === 'tr' ? 'VIP Destek Hattını Ara: ' : 'Call VIP Concierge: '}
+                  {getUiText('VIP Destek Hattını Ara: ', 'Call VIP Concierge: ', language)}
                   {siteSettings.phone || '+90 537 019 71 53'}
                 </span>
               </a>
@@ -398,9 +517,7 @@ export const BookingSection: React.FC = () => {
             <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/15 text-[11px] text-neutral-400 leading-relaxed flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
               <span>
-                {language === 'tr'
-                  ? 'Talebiniz doğrudan villa yöneticisine iletilir. Acente komisyonsuz en avantajlı fiyat teklifi sunulur.'
-                  : 'Your request goes directly to the villa management. Best direct price guaranteed with zero extra fees.'}
+                {getUiText('Talebiniz doğrudan villa yöneticisine iletilir. Acente komisyonsuz en avantajlı fiyat teklifi sunulur.', 'Your request goes directly to the villa management. Best direct price guaranteed with zero extra fees.', language)}
               </span>
             </div>
           </div>

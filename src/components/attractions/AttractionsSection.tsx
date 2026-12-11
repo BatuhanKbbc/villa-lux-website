@@ -1,7 +1,9 @@
 import { getUiText } from "../../ui-translations";
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ATTRACTIONS_DATA } from '../../data/attractionsData';
+import { fetchSiteImages, attractionImageKey } from '../../lib/siteImages';
+import { ScrollReveal } from '../common/ScrollReveal';
 import {
 
   Car,
@@ -15,12 +17,19 @@ export const AttractionsSection: React.FC = () => {
   const { language, darkMode } = useApp();
   const [activeCategory, setActiveCategory] = useState<string>('all');
 
+  const [customImages, setCustomImages] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const keys = ATTRACTIONS_DATA.map((a) => attractionImageKey(a.id));
+    fetchSiteImages(keys).then(setCustomImages);
+  }, []);
+
   const categories = [
     { id: 'all', label: { tr: 'Tümü', en: 'All' } },
     { id: 'canyon', label: { tr: 'Kanyon & Şelale', en: 'Canyons & Waterfalls' } },
     { id: 'beach', label: { tr: 'Ünlü Plajlar', en: 'Famous Beaches' } },
     { id: 'ancient', label: { tr: 'Antik Kentler', en: 'Ancient Ruins' } },
     { id: 'town', label: { tr: 'Marina & Kasabalar', en: 'Towns & Marinas' } },
+    { id: 'activity', label: { tr: 'Aktiviteler', en: 'Activities' } },
   ];
 
   const filtered =
@@ -54,6 +63,14 @@ export const AttractionsSection: React.FC = () => {
             ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
             : 'bg-amber-100 text-amber-900 border border-amber-300 shadow-xs font-semibold',
         };
+      case 'activity':
+        return {
+          tr: 'Macera & Aktivite',
+          en: 'Adventure & Activity',
+          color: darkMode
+            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+            : 'bg-rose-100 text-rose-900 border border-rose-300 shadow-xs font-semibold',
+        };
       default:
         return {
           tr: 'Kıyı Kasabası',
@@ -74,20 +91,20 @@ export const AttractionsSection: React.FC = () => {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
+        <ScrollReveal>
         <div className="text-center max-w-3xl mx-auto mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold text-xs tracking-wider uppercase mb-3">
             <Compass className="w-3.5 h-3.5" />
             <span>{getUiText('Çevre & Gezi Rotaları', 'Nearby Attractions & Routes', language)}</span>
           </div>
           <h2 className="text-3xl sm:text-5xl font-serif font-bold mb-4">
-            {language === 'tr' ? 'Gezilecek Yerler' : 'Nearby Attractions'}
+            {getUiText('Gezilecek Yerler', 'Nearby Attractions', language)}
           </h2>
           <p className="text-sm sm:text-base opacity-80">
-            {language === 'tr'
-              ? 'Villa Lux, Fethiye ve Seydikemer’in en ikonik turistik duraklarına dakikalar mesafesindedir. Saklıkent Kanyonu, Ölüdeniz lagünü, Patara kumsalı ve Kaş rotalarını kolayca keşfedin.'
-              : 'Villa Lux is just minutes away from Fethiye and Seydikemer’s most iconic attractions. Easily explore Saklikent Canyon, Oludeniz Blue Lagoon, Patara Dunes, and Kas.'}
+            {getUiText('Villa Lux, Fethiye ve Seydikemer’in en ikonik turistik duraklarına dakikalar mesafesindedir. Saklıkent Kanyonu, Ölüdeniz lagünü, Patara kumsalı ve Kaş rotalarını kolayca keşfedin.', 'Villa Lux is just minutes away from Fethiye and Seydikemer’s most iconic attractions. Easily explore Saklikent Canyon, Oludeniz Blue Lagoon, Patara Dunes, and Kas.', language)}
           </p>
         </div>
+        </ScrollReveal>
 
         {/* Category Tabs */}
         <div className="flex flex-wrap items-center justify-center gap-2 mb-10">
@@ -118,8 +135,8 @@ export const AttractionsSection: React.FC = () => {
             const mapUrl = `https://www.google.com/maps/dir/?api=1&destination=${item.mapCoordinates.lat},${item.mapCoordinates.lng}`;
 
             return (
+              <ScrollReveal key={item.id} delay={0}>
               <div
-                key={item.id}
                 className={`rounded-3xl overflow-hidden border shadow-lg flex flex-col justify-between transition-all group ${
                   darkMode
                     ? 'bg-neutral-900/60 border-neutral-800 hover:border-amber-500/50'
@@ -130,7 +147,7 @@ export const AttractionsSection: React.FC = () => {
                   {/* Image */}
                   <div className="relative aspect-video overflow-hidden">
                     <img
-                      src={item.image}
+                      src={customImages[attractionImageKey(item.id)] || item.image}
                       alt={item.name}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
@@ -145,7 +162,7 @@ export const AttractionsSection: React.FC = () => {
                     <div className="absolute bottom-3 right-3 bg-neutral-950/80 backdrop-blur-md text-amber-400 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 border border-amber-500/30">
                       <Car className="w-3.5 h-3.5" />
                       <span>
-                        {item.driveTimeMin} {language === 'tr' ? 'Dk' : 'Min'} ({item.distanceKm} km)
+                        {item.driveTimeMin} {getUiText('Dk', 'Min', language)} ({item.distanceKm} km)
                       </span>
                     </div>
                   </div>
@@ -185,6 +202,7 @@ export const AttractionsSection: React.FC = () => {
                   </a>
                 </div>
               </div>
+              </ScrollReveal>
             );
           })}
         </div>

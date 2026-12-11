@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { RoomCategory } from '../../types/villa';
+import { fetchSiteImages, FEATURED_CARD_KEY, roomImageKey } from '../../lib/siteImages';
 import {
   BedDouble,
   Bath,
@@ -101,6 +102,23 @@ export const VillasSection: React.FC = () => {
   const [amenitySearch, setAmenitySearch] = useState<string>('');
   const [activeAmenityCategory, setActiveAmenityCategory] = useState<string>('all');
   const [amenitiesViewMode, setAmenitiesViewMode] = useState<'category' | 'compact'>('category');
+  // Mobilde sayfa çok uzamasın diye, "Tümü" seçiliyken kategoriler varsayılan olarak kapalı gelir
+  const [expandedAmenityCategories, setExpandedAmenityCategories] = useState<Set<string>>(new Set());
+  const toggleAmenityCategory = (id: string) => {
+    setExpandedAmenityCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  // Admin panelinden yüklenen villa kartı ve oda görselleri (Supabase site_images)
+  const [customImages, setCustomImages] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const keys = [FEATURED_CARD_KEY, ...Array.from({ length: 5 }, (_, i) => roomImageKey(i + 1))];
+    fetchSiteImages(keys).then(setCustomImages);
+  }, []);
 
   // Lightbox State
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -110,6 +128,8 @@ export const VillasSection: React.FC = () => {
     setLightboxPhotos(photos);
     setLightboxIndex(index);
   };
+
+  const featuredImageUrl = customImages[FEATURED_CARD_KEY] || selectedVilla?.featuredImage || '';
 
   const closeLightbox = () => {
     setLightboxIndex(null);
@@ -412,27 +432,23 @@ export const VillasSection: React.FC = () => {
               </div>
               <div className="text-xs sm:text-sm">
                 <span className="font-bold text-emerald-600 dark:text-emerald-400 block sm:inline mr-1">
-                  {language === 'tr' ? 'Farklı Bir Villa mı Arıyorsunuz?' : 'Looking for Different Villas?'}
+                  {getUiText('Farklı Bir Villa mı Arıyorsunuz?', 'Looking for Different Villas?', language)}
                 </span>
                 <span className="opacity-90">
-                  {language === 'tr'
-                    ? 'Portföyümüzdeki diğer 2-14 kişilik lüks villa alternatifleri için WhatsApp danışmanımıza 7/24 yazabilirsiniz.'
-                    : 'Contact our WhatsApp VIP concierge 24/7 for other 2-14 guest luxury villas in our regional portfolio.'}
+                  {getUiText('Portföyümüzdeki diğer 2-14 kişilik lüks villa alternatifleri için WhatsApp danışmanımıza 7/24 yazabilirsiniz.', 'Contact our WhatsApp VIP concierge 24/7 for other 2-14 guest luxury villas in our regional portfolio.', language)}
                 </span>
               </div>
             </div>
             <a
               href={`https://wa.me/${siteSettings?.whatsappNumber || '905370197153'}?text=${encodeURIComponent(
-                language === 'tr'
-                  ? 'Merhaba Villa Lux Group! Sitenizdeki Villa Lux\'ü inceledim. Portföyünüzdeki diğer farklı villa seçenekleri, kapasiteleri ve müsaitlikleri hakkında bilgi almak istiyorum.'
-                  : 'Hello Villa Lux Group! I would like to inquire about your other available villa options, capacities, and rates in the region.'
+                getUiText('Merhaba Villa Lux! Sitenizdeki Villa Lux\'ü inceledim. Portföyünüzdeki diğer farklı villa seçenekleri, kapasiteleri ve müsaitlikleri hakkında bilgi almak istiyorum.', 'Hello Villa Lux! I would like to inquire about your other available villa options, capacities, and rates in the region.', language)
               )}`}
               target="_blank"
               rel="noopener noreferrer"
               className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs flex items-center gap-1.5 shrink-0 shadow-md hover:scale-105 transition-all cursor-pointer"
             >
               <MessageCircle className="w-4 h-4" />
-              <span>{language === 'tr' ? 'WhatsApp ile Sor' : 'Inquire on WhatsApp'}</span>
+              <span>{getUiText('WhatsApp ile Sor', 'Inquire on WhatsApp', language)}</span>
             </a>
           </div>
         </div>
@@ -469,10 +485,10 @@ export const VillasSection: React.FC = () => {
                 >
                   <Users className="w-5 h-5 text-amber-500 mb-1.5" />
                   <span className="font-bold text-sm">
-                    {selectedVilla.maxGuests} {language === 'tr' ? 'Kişi Kapasite' : 'Guests Max'}
+                    {selectedVilla.maxGuests} {getUiText('Kişi Kapasite', 'Guests Max', language)}
                   </span>
                   <span className="text-[11px] opacity-70">
-                    {language === 'tr' ? '2 Çift + 4 Tekli Yatak' : '2 Double + 4 Single'}
+                    {getUiText('2 Çift + 4 Tekli Yatak', '2 Double + 4 Single', language)}
                   </span>
                 </div>
 
@@ -483,10 +499,10 @@ export const VillasSection: React.FC = () => {
                 >
                   <BedDouble className="w-5 h-5 text-amber-500 mb-1.5" />
                   <span className="font-bold text-sm">
-                    5 {language === 'tr' ? 'Oda & Salon' : 'Rooms & Living'}
+                    5 {getUiText('Oda & Salon', 'Rooms & Living', language)}
                   </span>
                   <span className="text-[11px] opacity-70">
-                    {language === 'tr' ? 'Birleşik Salon & Mutfak' : 'Open Kitchen & Living'}
+                    {getUiText('Birleşik Salon & Mutfak', 'Open Kitchen & Living', language)}
                   </span>
                 </div>
 
@@ -497,10 +513,10 @@ export const VillasSection: React.FC = () => {
                 >
                   <Bath className="w-5 h-5 text-amber-500 mb-1.5" />
                   <span className="font-bold text-sm">
-                    {selectedVilla.bathrooms} {language === 'tr' ? 'Banyo & WC' : 'Bathrooms'}
+                    {selectedVilla.bathrooms} {getUiText('Banyo & WC', 'Bathrooms', language)}
                   </span>
                   <span className="text-[11px] opacity-70">
-                    {language === 'tr' ? '1 Ebeveyn + 2 Genel' : '1 En-suite + 2 Shared'}
+                    {getUiText('1 Ebeveyn + 2 Genel', '1 En-suite + 2 Shared', language)}
                   </span>
                 </div>
 
@@ -511,7 +527,7 @@ export const VillasSection: React.FC = () => {
                 >
                   <Waves className="w-5 h-5 text-amber-500 mb-1.5" />
                   <span className="font-bold text-xs truncate w-full">
-                    {language === 'tr' ? 'Özel Korunaklı Havuz' : 'Private Pool'}
+                    {getUiText('Özel Korunaklı Havuz', 'Private Pool', language)}
                   </span>
                   <span className="text-[11px] opacity-70">
                     9.00m x 4.00m (1.40m)
@@ -527,11 +543,11 @@ export const VillasSection: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Sun className="w-4 h-4 text-amber-500 shrink-0" />
-                  <span><strong>{language === 'tr' ? 'Plaj/Deniz:' : 'Beach:'}</strong> {selectedVilla.distanceToSea}</span>
+                  <span><strong>{getUiText('Plaj/Deniz:', 'Beach:', language)}</strong> {selectedVilla.distanceToSea}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Car className="w-4 h-4 text-amber-500 shrink-0" />
-                  <span><strong>{language === 'tr' ? 'Havalimanı:' : 'Airport:'}</strong> {selectedVilla.distanceToAirport}</span>
+                  <span><strong>{getUiText('Havalimanı:', 'Airport:', language)}</strong> {selectedVilla.distanceToAirport}</span>
                 </div>
               </div>
             </div>
@@ -546,13 +562,13 @@ export const VillasSection: React.FC = () => {
                         title: (p.title[language] || p.title.en),
                         description: (p.description?.[language] || p.description?.en)
                       }))
-                    : [{ url: selectedVilla.featuredImage, title: selectedVilla.name, description: '' }];
+                    : [{ url: featuredImageUrl, title: selectedVilla.name, description: '' }];
                   openLightboxWithPhotos(all, 0);
                 }}
                 className="relative rounded-2xl overflow-hidden shadow-2xl group aspect-video cursor-pointer"
               >
                 <img
-                  src={selectedVilla.featuredImage}
+                  src={featuredImageUrl}
                   alt={selectedVilla.name}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
@@ -576,7 +592,7 @@ export const VillasSection: React.FC = () => {
             >
               <div className="flex items-center gap-2.5 text-amber-600 dark:text-amber-400 font-bold text-base mb-4">
                 <Trees className="w-5 h-5" />
-                <span>{language === 'tr' ? 'Mekân' : 'The Space'}</span>
+                <span>{getUiText('Mekân', 'The Space', language)}</span>
               </div>
               <div className="prose dark:prose-invert max-w-none text-sm sm:text-base leading-relaxed opacity-90 whitespace-pre-line">
                 {selectedVilla.theSpace?.[language] || selectedVilla.theSpace?.en || ''}
@@ -591,7 +607,7 @@ export const VillasSection: React.FC = () => {
             >
               <div className="flex items-center gap-2.5 text-amber-600 dark:text-amber-400 font-bold text-base mb-3">
                 <Key className="w-5 h-5" />
-                <span>{language === 'tr' ? 'Misafir Erişimi' : 'Guest Access'}</span>
+                <span>{getUiText('Misafir Erişimi', 'Guest Access', language)}</span>
               </div>
               <p className="text-sm sm:text-base leading-relaxed opacity-90">
                 {selectedVilla.guestAccess?.[language] || selectedVilla.guestAccess?.en || ''}
@@ -608,7 +624,7 @@ export const VillasSection: React.FC = () => {
             >
               <div className="flex items-center gap-2.5 text-amber-600 dark:text-amber-400 font-bold text-base mb-4">
                 <Info className="w-5 h-5" />
-                <span>{language === 'tr' ? 'Dikkat Edilecek Diğer Şeyler' : 'Things to Note'}</span>
+                <span>{getUiText('Dikkat Edilecek Diğer Şeyler', 'Things to Note', language)}</span>
               </div>
               <div className="text-sm sm:text-base leading-relaxed opacity-90 whitespace-pre-line">
                 {selectedVilla.otherThingsToNote?.[language] || selectedVilla.otherThingsToNote?.en || ''}
@@ -639,97 +655,24 @@ export const VillasSection: React.FC = () => {
           </div>
         </div>
 
-        {/* Photo Gallery with Filter Tabs */}
-        <div className="mb-8">
-          <div className="text-center mb-3.5">
-            <h4 className="text-2xl sm:text-3xl font-serif font-bold mb-1.5">
-              {language === 'tr' ? 'Villa Lux • Fotoğraf Galerisi' : 'Villa Lux • Photo Gallery'}
-            </h4>
-            <p className="text-xs sm:text-sm opacity-75">
-              {language === 'tr'
-                ? 'Özel havuz, bostan, ferah salon ve yatak odalarımızı inceleyin'
-                : 'Explore private pool, garden, living spaces, and rooms'}
-            </p>
-          </div>
-
-          {/* Category Tabs */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
-            {categories.map((cat) => {
-              const isActive = categoryTab === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  onClick={() => setCategoryTab(cat.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                    isActive
-                      ? 'bg-amber-500 text-neutral-950 shadow-md font-bold'
-                      : darkMode
-                      ? 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
-                      : 'bg-white text-neutral-700 hover:bg-neutral-100 border border-neutral-200'
-                  }`}
-                >
-                  {(cat.label[language] || cat.label.en)}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Photo Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-            {filteredPhotos.map((photo, idx) => (
-              <div
-                key={photo.id}
-                onClick={() => {
-                  const photoList = filteredPhotos.map((p) => ({
-                    url: p.url,
-                    title: (p.title[language] || p.title.en),
-                    description: (p.description?.[language] || p.description?.en),
-                  }));
-                  openLightboxWithPhotos(photoList, idx);
-                }}
-                className={`rounded-2xl overflow-hidden border shadow-md group transition-all duration-300 cursor-pointer hover:shadow-2xl hover:border-amber-500/40 hover:-translate-y-1 ${
-                  darkMode ? 'bg-neutral-900 border-neutral-800' : 'bg-white border-neutral-200'
-                }`}
-              >
-                <div className="relative aspect-video overflow-hidden">
-                  <img
-                    src={photo.url}
-                    alt={(photo.title[language] || photo.title.en)}
-                    className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
-                  />
-                  <span className="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-black/75 backdrop-blur-md text-white text-xs font-semibold">
-                    {(photo.title[language] || photo.title.en)}
-                  </span>
-                </div>
-                {photo.description && (
-                  <div className="p-4">
-                    <p className="text-xs opacity-80">{(photo.description[language] || photo.description.en)}</p>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {/* Room-by-Room Breakdown Header & Summary Banner */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        {/* Room-by-Room Breakdown Header & Summary Banner */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
             <div>
               <h4 className="text-xl sm:text-2xl font-serif font-bold mb-2">
-                {language === 'tr' ? 'Oda & Yatak Dağılımı (5 Oda - 8 Kişilik Kapasite)' : 'Rooms & Bed Layout (5 Rooms - 8 Guests)'}
+                {getUiText('Oda & Yatak Dağılımı (4 Yatak Odası + Salon - 8 Kişilik Kapasite)', 'Rooms & Bed Layout (4 Bedrooms + Living Room - 8 Guests)', language)}
               </h4>
               <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
-                {language === 'tr'
-                  ? '4 Ayrı Yatak Odası (2 Çift Kişilik, 4 Tekli Yatak) + 1 Birleşik Açık Mutfak/Salon, 1 Ebeveyn Banyosu ve 2 Normal Aile Banyosu'
-                  : '4 Bedrooms (2 Double, 4 Single Beds) + 1 Open Kitchen/Living Room, 1 En-suite Bathroom and 2 Shared Family Bathrooms'}
+                {getUiText('4 Ayrı Yatak Odası (2 Çift Kişilik, 4 Tekli Yatak) + 1 Birleşik Açık Mutfak/Salon, 1 Ebeveyn Banyosu ve 2 Normal Aile Banyosu', '4 Bedrooms (2 Double, 4 Single Beds) + 1 Open Kitchen/Living Room, 1 En-suite Bathroom and 2 Shared Family Bathrooms', language)}
               </p>
             </div>
             
             {/* Quick badges */}
             <div className="flex flex-wrap gap-2 text-xs">
               <span className="px-3 py-1 rounded-full font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30">
-                {language === 'tr' ? '1 Ebeveyn Banyosu + 2 Genel Banyo' : '1 En-suite + 2 Shared Bathrooms'}
+                {getUiText('1 Ebeveyn Banyosu + 2 Genel Banyo', '1 En-suite + 2 Shared Bathrooms', language)}
               </span>
               <span className="px-3 py-1 rounded-full font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                {language === 'tr' ? '2 Çift Kişilik + 4 Tekli Yatak' : '2 Double + 4 Single Beds'}
+                {getUiText('2 Çift Kişilik + 4 Tekli Yatak', '2 Double + 4 Single Beds', language)}
               </span>
             </div>
           </div>
@@ -746,30 +689,30 @@ export const VillasSection: React.FC = () => {
                   <div
                     onClick={() => {
                       const roomList = (selectedVilla.rooms || []).map((r, i) => ({
-                        url: r.image,
-                        title: `${language === 'tr' ? 'Oda' : 'Room'} ${i + 1}: ${(r.name[language] || r.name.en)}`,
-                        description: `${r.beds} • ${r.features.join(', ')}`,
+                        url: customImages[roomImageKey(i + 1)] || r.image,
+                        title: `${getUiText('Oda', 'Room', language)} ${i + 1}: ${(r.name[language] || r.name.en)}`,
+                        description: `${(r.beds[language] || r.beds.en)} • ${r.features.map((f) => f[language] || f.en).join(', ')}`,
                       }));
                       openLightboxWithPhotos(roomList, idx);
                     }}
                     className="h-44 overflow-hidden relative group cursor-pointer"
                   >
                     <img
-                      src={room.image}
+                      src={customImages[roomImageKey(idx + 1)] || room.image}
                       alt={(room.name[language] || room.name.en)}
                       className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
                     />
                     <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-amber-500 text-neutral-950 font-bold text-xs shadow-md">
-                      {language === 'tr' ? `Oda #${idx + 1}` : `Room #${idx + 1}`}
+                      {getUiText(`Oda #${idx + 1}`, `Room #${idx + 1}`, language)}
                     </div>
                     {idx === 0 && (
                       <div className="absolute top-3 right-3 px-2.5 py-1 rounded-md bg-neutral-950/85 backdrop-blur text-amber-400 font-bold text-[10px] border border-amber-500/40 shadow-md">
-                        {language === 'tr' ? 'Ebeveyn Banyolu' : 'En-suite Bath'}
+                        {getUiText('Ebeveyn Banyolu', 'En-suite Bath', language)}
                       </div>
                     )}
                     {idx === 4 && (
                       <div className="absolute top-3 right-3 px-2.5 py-1 rounded-md bg-neutral-950/85 backdrop-blur text-emerald-400 font-bold text-[10px] border border-emerald-500/40 shadow-md">
-                        {language === 'tr' ? 'Birleşik Mutfak' : 'Open Concept'}
+                        {getUiText('Birleşik Mutfak', 'Open Concept', language)}
                       </div>
                     )}
                   </div>
@@ -778,13 +721,13 @@ export const VillasSection: React.FC = () => {
                       {(room.name[language] || room.name.en)}
                     </h5>
                     <p className="text-xs text-amber-600 dark:text-amber-400 font-semibold mb-3">
-                      {room.beds}
+                      {(room.beds[language] || room.beds.en)}
                     </p>
                     <ul className="space-y-1.5 text-xs opacity-80">
                       {room.features.map((feat, fIdx) => (
                         <li key={fIdx} className="flex items-start gap-1.5">
                           <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                          <span>{feat}</span>
+                          <span>{(feat[language] || feat.en)}</span>
                         </li>
                       ))}
                     </ul>
@@ -811,12 +754,12 @@ export const VillasSection: React.FC = () => {
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-bold text-xs tracking-wider uppercase">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
                   <Crown className="w-3.5 h-3.5" />
-                  <span>{language === 'tr' ? 'VIP Villa Portföy & Danışmanlık' : 'VIP Villa Portfolio & Concierge'}</span>
+                  <span>{getUiText('VIP Villa Portföy & Danışmanlık', 'VIP Villa Portfolio & Concierge', language)}</span>
                 </div>
 
                 <div className="flex items-center gap-2 text-xs font-semibold text-neutral-500 dark:text-neutral-400">
                   <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                  <span>{language === 'tr' ? '%18 Komisyonsuz Doğrudan İletişim' : 'Zero Commission Direct Booking'}</span>
+                  <span>{getUiText('%18 Komisyonsuz Doğrudan İletişim', 'Zero Commission Direct Booking', language)}</span>
                 </div>
               </div>
 
@@ -824,14 +767,10 @@ export const VillasSection: React.FC = () => {
                 {/* Left Column: Text & Features */}
                 <div className="lg:col-span-7 space-y-4">
                   <h3 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight">
-                    {language === 'tr'
-                      ? 'Farklı Bir Villa veya Özel Konsept mi Arıyorsunuz?'
-                      : 'Looking for Different Villas or a Tailored Concept?'}
+                    {getUiText('Farklı Bir Villa veya Özel Konsept mi Arıyorsunuz?', 'Looking for Different Villas or a Tailored Concept?', language)}
                   </h3>
                   <p className="text-sm sm:text-base leading-relaxed opacity-90">
-                    {language === 'tr'
-                      ? 'Villa Lux Group bünyesinde Seydikemer, Saklıkent, Fethiye, Ölüdeniz ve Kalkan bölgelerinde yer alan diğer özel havuzlu lüks villalarımız (2 kişiden 14 kişiye kadar balayı villaları, muhafazakâr korunaklı aile villaları, jakuzili & ısıtmalı havuzlu alternatifler) için 7/24 WhatsApp VIP danışmanımıza ulaşabilirsiniz.'
-                      : 'Explore our full portfolio of private pool luxury villas (2 to 14 guests: honeymoon, strictly secluded, sea/mountain view villas in Seydikemer, Fethiye, and Kalkan). Message our 24/7 WhatsApp VIP concierge for instant photo catalogs and direct host rates.'}
+                    {getUiText('Villa Lux bünyesinde Seydikemer, Saklıkent, Fethiye, Ölüdeniz ve Kalkan bölgelerinde yer alan diğer özel havuzlu lüks villalarımız (2 kişiden 14 kişiye kadar balayı villaları, muhafazakâr korunaklı aile villaları, jakuzili & ısıtmalı havuzlu alternatifler) için 7/24 WhatsApp VIP danışmanımıza ulaşabilirsiniz.', 'Explore our full portfolio of private pool luxury villas (2 to 14 guests: honeymoon, strictly secluded, sea/mountain view villas in Seydikemer, Fethiye, and Kalkan). Message our 24/7 WhatsApp VIP concierge for instant photo catalogs and direct host rates.', language)}
                   </p>
 
                   {/* 4 Feature highlight pills */}
@@ -842,10 +781,10 @@ export const VillasSection: React.FC = () => {
                       </div>
                       <div>
                         <span className="font-bold text-xs block">
-                          {language === 'tr' ? '2 - 14 Kişilik Kapasiteler' : '2 to 14 Guest Options'}
+                          {getUiText('2 - 14 Kişilik Kapasiteler', '2 to 14 Guest Options', language)}
                         </span>
                         <span className="text-[11px] opacity-75 leading-tight block">
-                          {language === 'tr' ? 'Balayı, çekirdek & geniş aile villaları' : 'Honeymoon & large family villas'}
+                          {getUiText('Balayı, çekirdek & geniş aile villaları', 'Honeymoon & large family villas', language)}
                         </span>
                       </div>
                     </div>
@@ -856,10 +795,10 @@ export const VillasSection: React.FC = () => {
                       </div>
                       <div>
                         <span className="font-bold text-xs block">
-                          {language === 'tr' ? 'Fethiye, Saklıkent & Kalkan' : 'Fethiye, Saklıkent & Kalkan'}
+                          {getUiText('Fethiye, Saklıkent & Kalkan', 'Fethiye, Saklıkent & Kalkan', language)}
                         </span>
                         <span className="text-[11px] opacity-75 leading-tight block">
-                          {language === 'tr' ? 'Bölgenin en seçkin lokasyonları' : 'Prime Mediterranean locations'}
+                          {getUiText('Bölgenin en seçkin lokasyonları', 'Prime Mediterranean locations', language)}
                         </span>
                       </div>
                     </div>
@@ -870,10 +809,10 @@ export const VillasSection: React.FC = () => {
                       </div>
                       <div>
                         <span className="font-bold text-xs block">
-                          {language === 'tr' ? '%100 Korunaklı & Jakuzili' : 'Secluded & Heated Pools'}
+                          {getUiText('%100 Korunaklı & Jakuzili', 'Secluded & Heated Pools', language)}
                         </span>
                         <span className="text-[11px] opacity-75 leading-tight block">
-                          {language === 'tr' ? 'Muhafazakâr & doğa manzaralı' : 'Private gardens & mountain views'}
+                          {getUiText('Muhafazakâr & doğa manzaralı', 'Private gardens & mountain views', language)}
                         </span>
                       </div>
                     </div>
@@ -884,10 +823,10 @@ export const VillasSection: React.FC = () => {
                       </div>
                       <div>
                         <span className="font-bold text-xs block">
-                          {language === 'tr' ? '5 Dk’da WhatsApp Kataloğu' : 'Instant 5-Min WhatsApp Catalog'}
+                          {getUiText('5 Dk’da WhatsApp Kataloğu', 'Instant 5-Min WhatsApp Catalog', language)}
                         </span>
                         <span className="text-[11px] opacity-75 leading-tight block">
-                          {language === 'tr' ? 'Güncel fotoğraflar & özel teklif' : 'Photo tours & direct proposal'}
+                          {getUiText('Güncel fotoğraflar & özel teklif', 'Photo tours & direct proposal', language)}
                         </span>
                       </div>
                     </div>
@@ -903,7 +842,7 @@ export const VillasSection: React.FC = () => {
                       </div>
                       <div>
                         <h4 className="font-serif font-bold text-base sm:text-lg text-emerald-300">
-                          {language === 'tr' ? 'WhatsApp Portföy Danışmanı' : 'WhatsApp Portfolio Concierge'}
+                          {getUiText('WhatsApp Portföy Danışmanı', 'WhatsApp Portfolio Concierge', language)}
                         </h4>
                         <p className="text-xs text-neutral-400">
                           {siteSettings?.phoneDisplay || siteSettings?.phone || '+90 537 019 71 53'} (7/24 Aktif)
@@ -912,24 +851,20 @@ export const VillasSection: React.FC = () => {
                     </div>
 
                     <p className="text-xs text-neutral-300 leading-relaxed">
-                      {language === 'tr'
-                        ? 'Konaklamak istediğiniz tarihleri ve kişi sayısını WhatsApp üzerinden yazın; size en uygun villa seçeneklerini ve özel fiyat teklifini anında iletelim.'
-                        : 'Share your desired stay dates and number of guests on WhatsApp; we will promptly send you the best matching villas with exclusive rates.'}
+                      {getUiText('Konaklamak istediğiniz tarihleri ve kişi sayısını WhatsApp üzerinden yazın; size en uygun villa seçeneklerini ve özel fiyat teklifini anında iletelim.', 'Share your desired stay dates and number of guests on WhatsApp; we will promptly send you the best matching villas with exclusive rates.', language)}
                     </p>
 
                     <div className="space-y-2.5 pt-1">
                       <a
                         href={`https://wa.me/${siteSettings?.whatsappNumber || '905370197153'}?text=${encodeURIComponent(
-                          language === 'tr'
-                            ? 'Merhaba Villa Lux Group! Web sitenizdeki villaları inceledim. Portföyünüzdeki diğer farklı villa alternatifleri, kişi kapasiteleri ve müsaitlikleri hakkında bilgi ve fiyat teklifi almak istiyorum.'
-                            : 'Hello Villa Lux Group! I reviewed your villas on your website. I would like to inquire about your other available luxury villa options, capacities, and rates in the region.'
+                          getUiText('Merhaba Villa Lux! Web sitenizdeki villaları inceledim. Portföyünüzdeki diğer farklı villa alternatifleri, kişi kapasiteleri ve müsaitlikleri hakkında bilgi ve fiyat teklifi almak istiyorum.', 'Hello Villa Lux! I reviewed your villas on your website. I would like to inquire about your other available luxury villa options, capacities, and rates in the region.', language)
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 hover:scale-[1.02] transition-all cursor-pointer"
                       >
                         <MessageCircle className="w-5 h-5" />
-                        <span>{language === 'tr' ? 'WhatsApp ile Diğer Villaları Sor' : 'Inquire Other Villas on WhatsApp'}</span>
+                        <span>{getUiText('WhatsApp ile Diğer Villaları Sor', 'Inquire Other Villas on WhatsApp', language)}</span>
                       </a>
 
                       <a
@@ -937,7 +872,7 @@ export const VillasSection: React.FC = () => {
                         className="w-full py-3 px-5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
                       >
                         <Phone className="w-4 h-4 text-amber-400" />
-                        <span>{language === 'tr' ? '7/24 VIP Telefon ile Ara' : 'Call 24/7 VIP Concierge'}</span>
+                        <span>{getUiText('7/24 VIP Telefon ile Ara', 'Call 24/7 VIP Concierge', language)}</span>
                       </a>
                     </div>
                   </div>
@@ -962,12 +897,10 @@ export const VillasSection: React.FC = () => {
                 <span>{getUiText('Eksiksiz & Konforlu Donanım', 'Comprehensive Villa Amenities', language)}</span>
               </div>
               <h3 className="text-xl sm:text-2xl font-serif font-bold tracking-tight">
-                {language === 'tr' ? 'Bu Mekânın Sunduğu Tüm Olanaklar' : 'What This Space Offers'}
+                {getUiText('Bu Mekânın Sunduğu Tüm Olanaklar', 'What This Space Offers', language)}
               </h3>
               <p className="text-xs sm:text-sm opacity-75 mt-0.5">
-                {language === 'tr'
-                  ? 'Konforunuz ve huzurunuz için her ayrıntı özenle hazırlanmıştır'
-                  : 'Every detail is thoughtfully curated for your ultimate comfort'}
+                {getUiText('Konforunuz ve huzurunuz için her ayrıntı özenle hazırlanmıştır', 'Every detail is thoughtfully curated for your ultimate comfort', language)}
               </p>
             </div>
 
@@ -1002,10 +935,10 @@ export const VillasSection: React.FC = () => {
                       ? 'bg-amber-500 text-neutral-950 font-bold shadow-xs'
                       : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
                   }`}
-                  title={language === 'tr' ? 'Kategori Izgarası' : 'Category Grid'}
+                  title={getUiText('Kategori Izgarası', 'Category Grid', language)}
                 >
                   <LayoutGrid className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{language === 'tr' ? 'Kategoriler' : 'Categories'}</span>
+                  <span className="hidden sm:inline">{getUiText('Kategoriler', 'Categories', language)}</span>
                 </button>
                 <button
                   onClick={() => setAmenitiesViewMode('compact')}
@@ -1014,10 +947,10 @@ export const VillasSection: React.FC = () => {
                       ? 'bg-amber-500 text-neutral-950 font-bold shadow-xs'
                       : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200'
                   }`}
-                  title={language === 'tr' ? 'Kompakt Tüm Liste' : 'Compact Matrix'}
+                  title={getUiText('Kompakt Tüm Liste', 'Compact Matrix', language)}
                 >
                   <List className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{language === 'tr' ? 'Tüm Liste' : 'All Matrix'}</span>
+                  <span className="hidden sm:inline">{getUiText('Tüm Liste', 'All Matrix', language)}</span>
                 </button>
               </div>
             </div>
@@ -1033,10 +966,10 @@ export const VillasSection: React.FC = () => {
                 <Waves className="w-4 h-4" />
               </div>
               <h4 className="font-serif font-bold text-xs sm:text-sm leading-tight mb-0.5 text-neutral-900 dark:text-neutral-100">
-                {language === 'tr' ? 'Özel Korunaklı Havuz' : 'Private Pool'}
+                {getUiText('Özel Korunaklı Havuz', 'Private Pool', language)}
               </h4>
               <p className="text-[11px] font-medium leading-tight text-neutral-700 dark:text-neutral-300">
-                {language === 'tr' ? '9x4m (1.40m), %100 Mahremiyet' : '9x4m (1.40m), 100% Secluded'}
+                {getUiText('9x4m (1.40m), %100 Mahremiyet', '9x4m (1.40m), 100% Secluded', language)}
               </p>
             </div>
 
@@ -1048,10 +981,10 @@ export const VillasSection: React.FC = () => {
                 <Gamepad2 className="w-4 h-4" />
               </div>
               <h4 className="font-serif font-bold text-xs sm:text-sm leading-tight mb-0.5 text-neutral-900 dark:text-neutral-100">
-                {language === 'tr' ? 'Langırt & Oyunlar' : 'Foosball & Games'}
+                {getUiText('Langırt & Oyunlar', 'Foosball & Games', language)}
               </h4>
               <p className="text-[11px] font-medium leading-tight text-neutral-700 dark:text-neutral-300">
-                {language === 'tr' ? 'Langırt, Pinpon, Tavla, Okey' : 'Foosball, Ping Pong & Sets'}
+                {getUiText('Langırt, Pinpon, Tavla, Okey', 'Foosball, Ping Pong & Sets', language)}
               </p>
             </div>
 
@@ -1063,10 +996,10 @@ export const VillasSection: React.FC = () => {
                 <Trees className="w-4 h-4" />
               </div>
               <h4 className="font-serif font-bold text-xs sm:text-sm leading-tight mb-0.5 text-neutral-900 dark:text-neutral-100">
-                {language === 'tr' ? 'Geniş Bahçe & Bostan' : 'Garden & Orchard'}
+                {getUiText('Geniş Bahçe & Bostan', 'Garden & Orchard', language)}
               </h4>
               <p className="text-[11px] font-medium leading-tight text-neutral-700 dark:text-neutral-300">
-                {language === 'tr' ? 'Meyve Ağaçları, Şömine, Hamak' : 'Fruit Trees, Fireplace, BBQ'}
+                {getUiText('Meyve Ağaçları, Şömine, Hamak', 'Fruit Trees, Fireplace, BBQ', language)}
               </p>
             </div>
 
@@ -1078,10 +1011,10 @@ export const VillasSection: React.FC = () => {
                 <CookingPot className="w-4 h-4" />
               </div>
               <h4 className="font-serif font-bold text-xs sm:text-sm leading-tight mb-0.5 text-neutral-900 dark:text-neutral-100">
-                {language === 'tr' ? 'Tam Donanım Mutfak' : 'Equipped Kitchen'}
+                {getUiText('Tam Donanım Mutfak', 'Equipped Kitchen', language)}
               </h4>
               <p className="text-[11px] font-medium leading-tight text-neutral-700 dark:text-neutral-300">
-                {language === 'tr' ? 'Granit Tencereler, Çift Fırın' : 'Full Cookware & Appliances'}
+                {getUiText('Granit Tencereler, Çift Fırın', 'Full Cookware & Appliances', language)}
               </p>
             </div>
 
@@ -1093,10 +1026,10 @@ export const VillasSection: React.FC = () => {
                 <Baby className="w-4 h-4" />
               </div>
               <h4 className="font-serif font-bold text-xs sm:text-sm leading-tight mb-0.5 text-neutral-900 dark:text-neutral-100">
-                {language === 'tr' ? 'Bebek & Aile Dostu' : 'Baby & Family'}
+                {getUiText('Bebek & Aile Dostu', 'Baby & Family', language)}
               </h4>
               <p className="text-[11px] font-medium leading-tight text-neutral-700 dark:text-neutral-300">
-                {language === 'tr' ? 'Beşik, Mama Sandalyesi, Prizler' : 'Crib, Highchair, Childware'}
+                {getUiText('Beşik, Mama Sandalyesi, Prizler', 'Crib, Highchair, Childware', language)}
               </p>
             </div>
 
@@ -1108,10 +1041,10 @@ export const VillasSection: React.FC = () => {
                 <Wifi className="w-4 h-4" />
               </div>
               <h4 className="font-serif font-bold text-xs sm:text-sm leading-tight mb-0.5 text-neutral-900 dark:text-neutral-100">
-                {language === 'tr' ? 'Fiber Wifi & Çalışma' : 'Fiber Wifi & Desk'}
+                {getUiText('Fiber Wifi & Çalışma', 'Fiber Wifi & Desk', language)}
               </h4>
               <p className="text-[11px] font-medium leading-tight text-neutral-700 dark:text-neutral-300">
-                {language === 'tr' ? '100 Mbps İnternet, Çalışma Masası' : '100 Mbps Fast Internet & Desk'}
+                {getUiText('100 Mbps İnternet, Çalışma Masası', '100 Mbps Fast Internet & Desk', language)}
               </p>
             </div>
           </div>
@@ -1129,7 +1062,7 @@ export const VillasSection: React.FC = () => {
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5 text-amber-500" />
-              <span>{language === 'tr' ? 'Tüm Kategoriler' : 'All Categories'}</span>
+              <span>{getUiText('Tüm Kategoriler', 'All Categories', language)}</span>
               <span className={`text-[10px] px-1.5 py-0.5 rounded-md ${activeAmenityCategory === 'all' ? 'bg-neutral-950/20 text-neutral-950 font-bold' : 'bg-neutral-500/20'}`}>
                 {amenityCategories.reduce((acc, cat) => acc + cat.items.length, 0)}
               </span>
@@ -1179,6 +1112,9 @@ export const VillasSection: React.FC = () => {
                   if (filteredItems.length === 0) return null;
 
                   const theme = getCategoryTheme(cat.id);
+                  // Bir kategori sekmesi seçiliyse (arama/filtre) her zaman açık göster;
+                  // "Tümü" seçiliyken sadece kullanıcı tıklarsa açılsın (mobilde uzun sayfa sorununu önler)
+                  const isExpanded = activeAmenityCategory !== 'all' || expandedAmenityCategories.has(cat.id);
 
                   return (
                     <div
@@ -1190,7 +1126,11 @@ export const VillasSection: React.FC = () => {
 
                       <div>
                         {/* Category Card Header */}
-                        <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-neutral-500/15 relative z-10">
+                        <button
+                          type="button"
+                          onClick={() => activeAmenityCategory === 'all' && toggleAmenityCategory(cat.id)}
+                          className={`w-full flex items-center justify-between pb-2.5 mb-0 border-b border-neutral-500/15 relative z-10 text-left ${activeAmenityCategory === 'all' ? 'cursor-pointer' : 'cursor-default'} ${isExpanded ? 'mb-3' : ''}`}
+                        >
                           <div className="flex items-center gap-2.5">
                             <div className={`p-2 rounded-xl border ${theme.bgBadge} shrink-0 shadow-xs`}>
                               {getIcon(cat.iconName, `w-4 h-4 ${theme.iconColor}`)}
@@ -1200,17 +1140,25 @@ export const VillasSection: React.FC = () => {
                                 {(cat.categoryName[language] || cat.categoryName.en)}
                               </h4>
                               <span className="text-[10px] text-neutral-600 dark:text-neutral-400 font-medium">
-                                {filteredItems.length} {language === 'tr' ? 'özenle hazırlanmış donanım' : 'curated features'}
+                                {filteredItems.length} {getUiText('özenle hazırlanmış donanım', 'curated features', language)}
                               </span>
                             </div>
                           </div>
 
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${theme.bgBadge}`}>
-                            {filteredItems.length} {language === 'tr' ? 'Özellik' : 'Features'}
-                          </span>
-                        </div>
+                          <div className="flex items-center gap-2">
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${theme.bgBadge}`}>
+                              {filteredItems.length} {getUiText('Özellik', 'Features', language)}
+                            </span>
+                            {activeAmenityCategory === 'all' && (
+                              isExpanded
+                                ? <ChevronUp className="w-4 h-4 opacity-60" />
+                                : <ChevronDown className="w-4 h-4 opacity-60" />
+                            )}
+                          </div>
+                        </button>
 
                         {/* Aesthetic Items CSS Grid (2 Columns) */}
+                        {isExpanded && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 relative z-10">
                           {filteredItems.map((item, idx) => (
                             <div
@@ -1247,6 +1195,7 @@ export const VillasSection: React.FC = () => {
                             </div>
                           ))}
                         </div>
+                        )}
                       </div>
                     </div>
                   );
@@ -1323,13 +1272,13 @@ export const VillasSection: React.FC = () => {
           }).length === 0) && (
             <div className="text-center py-12 border rounded-3xl border-dashed border-neutral-500/30">
               <p className="text-sm opacity-70">
-                {language === 'tr' ? `"${amenitySearch}" ile eşleşen bir özellik bulunamadı.` : `No amenities found matching "${amenitySearch}".`}
+                {getUiText(`"${amenitySearch}" ile eşleşen bir özellik bulunamadı.`, `No amenities found matching "${amenitySearch}".`, language)}
               </p>
               <button
                 onClick={() => setAmenitySearch('')}
                 className="mt-3 px-4 py-2 rounded-xl bg-amber-500 text-neutral-950 font-bold text-xs hover:bg-amber-400 transition-colors cursor-pointer"
               >
-                {language === 'tr' ? 'Aramayı Temizle' : 'Clear Search'}
+                {getUiText('Aramayı Temizle', 'Clear Search', language)}
               </button>
             </div>
           )}
@@ -1358,7 +1307,6 @@ export const VillasSection: React.FC = () => {
             </button>
           </div>
         </div>
-      </div>
 
       {/* FULLSCREEN SMOOTH LIGHTBOX MODAL */}
       <AnimatePresence>
@@ -1393,7 +1341,7 @@ export const VillasSection: React.FC = () => {
                 <button
                   onClick={closeLightbox}
                   className="p-2.5 sm:p-3 rounded-full bg-white/10 hover:bg-amber-500 hover:text-neutral-950 text-white transition-all duration-200 cursor-pointer shadow-lg active:scale-95"
-                  title={language === 'tr' ? 'Kapat (ESC)' : 'Close (ESC)'}
+                  title={getUiText('Kapat (ESC)', 'Close (ESC)', language)}
                 >
                   <X className="w-5 h-5 sm:w-6 sm:h-6" />
                 </button>
@@ -1413,7 +1361,7 @@ export const VillasSection: React.FC = () => {
                     prevLightboxPhoto();
                   }}
                   className="absolute left-2 sm:left-4 z-30 p-3 sm:p-4 rounded-full bg-black/60 hover:bg-amber-500 hover:text-neutral-950 text-white border border-white/10 transition-all duration-200 cursor-pointer shadow-2xl active:scale-90"
-                  title={language === 'tr' ? 'Önceki Fotoğraf (←)' : 'Previous Photo (←)'}
+                  title={getUiText('Önceki Fotoğraf (←)', 'Previous Photo (←)', language)}
                 >
                   <ChevronLeft className="w-6 h-6 sm:w-7 sm:h-7" />
                 </button>
@@ -1457,7 +1405,7 @@ export const VillasSection: React.FC = () => {
                     nextLightboxPhoto();
                   }}
                   className="absolute right-2 sm:right-4 z-30 p-3 sm:p-4 rounded-full bg-black/60 hover:bg-amber-500 hover:text-neutral-950 text-white border border-white/10 transition-all duration-200 cursor-pointer shadow-2xl active:scale-90"
-                  title={language === 'tr' ? 'Sonraki Fotoğraf (→)' : 'Next Photo (→)'}
+                  title={getUiText('Sonraki Fotoğraf (→)', 'Next Photo (→)', language)}
                 >
                   <ChevronRight className="w-6 h-6 sm:w-7 sm:h-7" />
                 </button>

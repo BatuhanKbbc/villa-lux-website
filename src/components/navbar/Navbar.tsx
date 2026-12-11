@@ -1,5 +1,6 @@
 import { getUiText } from "../../ui-translations";
 import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {  useApp } from '../../context/AppContext';
 import {  Currency } from '../../types/villa';
 import {  VillaLuxLogo } from '../common/VillaLuxLogo';
@@ -26,6 +27,9 @@ export const Navbar: React.FC = () => {
     setActiveTab,
   } = useApp();
 
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currencyDropdownOpen, setCurrencyDropdownOpen] = useState(false);
@@ -46,19 +50,57 @@ export const Navbar: React.FC = () => {
   const navItems = [
     { id: 'home', label: { tr: 'Ana Sayfa', en: 'Home', de: 'Startseite', ru: 'Главная', es: 'Inicio' } },
     { id: 'villas', label: { tr: 'Villalarımız', en: 'Our Villas', de: 'Unsere Villen', ru: 'Наши виллы', es: 'Nuestras Villas' } },
+    { id: 'gallery', label: { tr: 'Galeri', en: 'Gallery', de: 'Galerie', ru: 'Галерея', es: 'Galería' } },
     { id: 'attractions', label: { tr: 'Gezilecek Yerler', en: 'Attractions', de: 'Sehenswürdigkeiten', ru: 'Достопримечательности', es: 'Atracciones' } },
+    { id: 'transfer', label: { tr: 'VIP Transfer ve Araç Kiralama', en: 'VIP Transfer & Car Rental', de: 'VIP-Transfer & Autovermietung', ru: 'VIP-трансфер и аренда авто', es: 'Traslado VIP y Alquiler de Coche' } },
+    { id: 'reviews', label: { tr: 'Yorumlar', en: 'Reviews', de: 'Bewertungen', ru: 'Отзывы', es: 'Opiniones' } },
+    { id: 'blog', label: { tr: 'Blog', en: 'Blog', de: 'Blog', ru: 'Блог', es: 'Blog' } },
     { id: 'booking', label: { tr: 'Rezervasyon & Fiyat', en: 'Booking & Rates', de: 'Buchung & Preise', ru: 'Бронирование и цены', es: 'Reservas y Tarifas' } },
     { id: 'contact', label: { tr: 'İletişim', en: 'Contact', de: 'Kontakt', ru: 'Контакты', es: 'Contacto' } },
   ];
 
   const handleNavClick = (id: string) => {
-    setActiveTab(id);
     setMobileMenuOpen(false);
+
+    if (id === 'blog') {
+      navigate('/blog');
+      return;
+    }
+
+    if (location.pathname !== '/') {
+      // Ana sayfa dışındaysak, önce ana sayfaya dönüp ilgili bölüme kaydırıyoruz
+      navigate(`/#${id}-section`);
+      return;
+    }
+
+    setActiveTab(id);
     const el = document.getElementById(`${id}-section`);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
     }
   };
+
+  // Kaydırma sırasında hangi bölümün görünümde olduğunu izleyip menüde otomatik vurgula
+  // (sadece ana sayfadayken anlamlı, blog gibi ayrı sayfalarda çalıştırılmaz)
+  useEffect(() => {
+    if (location.pathname !== '/') return;
+    const sectionIds = navItems.filter((item) => item.id !== 'blog').map((item) => item.id);
+    const handleScrollSpy = () => {
+      const scrollPosition = window.scrollY + 140; // navbar yüksekliği + pay
+      let current = sectionIds[0];
+      for (const id of sectionIds) {
+        const el = document.getElementById(`${id}-section`);
+        if (el && el.offsetTop <= scrollPosition) {
+          current = id;
+        }
+      }
+      setActiveTab(current);
+    };
+    window.addEventListener('scroll', handleScrollSpy, { passive: true });
+    handleScrollSpy();
+    return () => window.removeEventListener('scroll', handleScrollSpy);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
   const currencies: { code: Currency; symbol: string; label: string }[] = [
     { code: 'TRY', symbol: '₺', label: 'TRY' },
@@ -96,7 +138,7 @@ export const Navbar: React.FC = () => {
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center justify-center gap-0.5 xl:gap-1.5 flex-1 max-w-2xl 2xl:max-w-3xl mx-2">
+          <nav className="hidden xl:flex items-center justify-center gap-0.5 2xl:gap-1 flex-1 max-w-4xl 2xl:max-w-5xl mx-2">
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
               const labelText = (item.label[language] || item.label.en) || item.label.en;
@@ -104,7 +146,7 @@ export const Navbar: React.FC = () => {
                 <button
                   key={item.id}
                   onClick={() => handleNavClick(item.id)}
-                  className={`whitespace-nowrap px-2.5 py-1.5 xl:px-3 xl:py-1.5 text-[13px] xl:text-[14px] font-medium tracking-wide transition-all rounded-full relative flex items-center justify-center ${
+                  className={`px-2.5 py-1.5 xl:px-3 xl:py-1.5 text-[13px] xl:text-[14px] font-medium tracking-wide transition-all rounded-full relative flex items-center justify-center text-center leading-tight max-w-[6.5rem] xl:max-w-[7.5rem] ${
                     isActive
                       ? 'text-amber-400 font-semibold bg-amber-500/10'
                       : scrolled && !darkMode
@@ -244,12 +286,12 @@ export const Navbar: React.FC = () => {
               className="h-9 px-3.5 sm:px-4 rounded-full bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-neutral-950 font-bold text-xs sm:text-sm tracking-wide shadow-md hover:shadow-amber-500/30 hover:scale-105 active:scale-95 transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <CalendarCheck className="w-4 h-4" />
-              <span className="hidden xl:inline">{language === 'tr' ? 'Rezervasyon' : 'Book Now'}</span>
+              <span className="hidden xl:inline">{getUiText('Rezervasyon', 'Book Now', language)}</span>
             </button>
           </div>
 
           {/* Mobile Menu Toggle Button */}
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex items-center gap-2 xl:hidden">
             <button
               onClick={toggleDarkMode}
               className="w-9 h-9 flex items-center justify-center rounded-full border border-white/20 bg-black/40 text-amber-400"
@@ -271,7 +313,7 @@ export const Navbar: React.FC = () => {
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
         <div
-          className={`lg:hidden border-b transition-all px-4 pt-3 pb-6 ${
+          className={`xl:hidden border-b transition-all px-4 pt-3 pb-6 ${
             darkMode ? 'bg-neutral-950/95 border-neutral-800' : 'bg-white/95 border-neutral-200 shadow-2xl'
           }`}
         >

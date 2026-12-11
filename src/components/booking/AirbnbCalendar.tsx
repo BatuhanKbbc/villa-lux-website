@@ -1,14 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getUiText } from "../../ui-translations";
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
   AlertCircle,
   Lock,
+  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
-  fetchAirbnbCalendar,
+  fetchMergedCalendars,
   isDateBlocked,
   isRangeBlocked,
   getTodayDateStr,
@@ -20,16 +22,21 @@ interface AirbnbCalendarProps {
   checkIn: string;
   checkOut: string;
   onSelectDates: (checkIn: string, checkOut: string) => void;
-  icalUrl?: string;
+  /** Villa kimliği — proxy bu kimlikle sunucudaki iCal linklerini bulur. */
+  villaId?: string;
+  onBlockedDatesChange?: (dates: string[]) => void;
+  specialPriceDates?: string[];
 }
 
 export const AirbnbCalendar: React.FC<AirbnbCalendarProps> = ({
   checkIn,
   checkOut,
   onSelectDates,
-  icalUrl,
+  villaId,
+  onBlockedDatesChange,
+  specialPriceDates = [],
 }) => {
-  const { language, siteSettings } = useApp();
+  const { language } = useApp();
 
   // Current view month (0-indexed month)
   // Dynamic default to current month
@@ -49,22 +56,43 @@ export const AirbnbCalendar: React.FC<AirbnbCalendarProps> = ({
   const [blockedDates, setBlockedDates] = useState<string[]>([]);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [rangeError, setRangeError] = useState<string | null>(null);
+  // Takvim senkronu durumu: hiçbir kaynağa ulaşılamazsa misafire uyarı gösterilir.
+  // Daha önce başarılı bir senkron olduysa son bilinen dolu günler korunur.
+  const [syncFailed, setSyncFailed] = useState(false);
 
-  const activeIcalUrl =
-    icalUrl ||
-    siteSettings.airbnbIcalUrl ||
-    'https://www.airbnb.com/calendar/ical/1426703999556242871.ics?t=341cf3d6968f4f938d331f8f2d1d642d&locale=tr';
+  // Güvenlik: iCal linkleri istemcide tutulmaz; proxy villa kimliğine göre sunucu
+  // tarafındaki ical-config.php dosyasından gerçek linki bulur.
+  const activeVillaId = villaId || 'villa-lux';
 
-  // Fetch Airbnb iCal Data silently in the background
+  // Dışarıdan (örn. Hero'daki hızlı arama kutusundan) bir giriş tarihi geldiğinde,
+  // takvimin görüntülediği ayı otomatik olarak o tarihin bulunduğu aya kaydır —
+  // aksi halde seçim yapılır ama farklı bir ay görüntülendiği için görünmez.
+  useEffect(() => {
+    if (checkIn) {
+      const [y, m] = checkIn.split('-').map(Number);
+      if (y && m) {
+        setViewDate(new Date(Date.UTC(y, m - 1, 1)));
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkIn]);
+
+  // Fetch Airbnb + Booking.com iCal data silently in the background, merged so a
+  // reservation on either platform blocks the dates on the site.
   const syncCalendar = async () => {
     try {
-      const result = await fetchAirbnbCalendar(activeIcalUrl);
+      const result = await fetchMergedCalendars(activeVillaId);
       if (result.success) {
         setBlockedDates(result.blockedDates);
         setEvents(result.events);
+        onBlockedDatesChange?.(result.blockedDates);
+        setSyncFailed(false);
+      } else {
+        setSyncFailed(true);
       }
     } catch (err) {
       console.error('Silent calendar sync error:', err);
+      setSyncFailed(true);
     }
   };
 
@@ -75,7 +103,7 @@ export const AirbnbCalendar: React.FC<AirbnbCalendarProps> = ({
       syncCalendar();
     }, 60000);
     return () => clearInterval(interval);
-  }, [activeIcalUrl]);
+  }, [activeVillaId]);
 
   // Navigate months
   const handlePrevMonth = () => {
@@ -156,19 +184,22 @@ export const AirbnbCalendar: React.FC<AirbnbCalendarProps> = ({
     const isPast = isDatePast(dateStr);
     if (isPast) {
       setRangeError(
-        language === 'tr'
-          ? 'Geçmiş tarihler için rezervasyon yapılamaz. Lütfen güncel veya ileri bir tarih seçiniz.'
-          : 'Past dates cannot be booked. Please pick an upcoming date.'
+        getUiText('Geçmiş tarihler için rezervasyon yapılamaz. Lütfen güncel veya ileri bir tarih seçiniz.', 'Past dates cannot be booked. Please pick an upcoming date.', language)
       );
       return;
     }
 
-    // If date is blocked or past, cannot select
-    if (isDateBlocked(dateStr, blockedDates, true)) {
+    // Bu tarih, seçilmekte olan bir konaklamanın ÇIKIŞ günü olabilir mi?
+    // (Giriş zaten seçilmiş, çıkış henüz seçilmemiş ve bu tarih girişten sonra geliyor)
+    // Çıkış saat 10:00, bir sonraki misafirin girişi saat 16:00 olduğundan, bu tarihin
+    // gecesi başka bir rezervasyona ait olsa bile ÇIKIŞ günü olarak seçilebilmesi gerekir.
+    const isPickingCheckOut =
+      selectingStage === 'checkOut' && !!checkIn && !checkOut && dateStr > checkIn;
+
+    // If date is blocked or past, cannot select — çıkış günü seçimi bu kuralın dışındadır
+    if (!isPickingCheckOut && isDateBlocked(dateStr, blockedDates, true)) {
       setRangeError(
-        language === 'tr'
-          ? 'Bu tarih doludur. Lütfen yeşil ile belirtilen müsait tarihleri seçiniz.'
-          : 'This date is reserved. Please pick an available date.'
+        getUiText('Bu tarih doludur. Lütfen yeşil ile belirtilen müsait tarihleri seçiniz.', 'This date is reserved. Please pick an available date.', language)
       );
       return;
     }
@@ -187,9 +218,7 @@ export const AirbnbCalendar: React.FC<AirbnbCalendarProps> = ({
         // Check if there are any blocked dates between checkIn and dateStr
         if (isRangeBlocked(checkIn, dateStr, blockedDates, true)) {
           setRangeError(
-            language === 'tr'
-              ? 'Seçtiğiniz tarih aralığında rezerve edilmiş veya geçmiş günler bulunmaktadır. Lütfen kesintisiz müsait bir aralık belirleyiniz.'
-              : 'Selected date range contains reserved or past dates. Please choose an uninterrupted stay range.'
+            getUiText('Seçtiğiniz tarih aralığında rezerve edilmiş veya geçmiş günler bulunmaktadır. Lütfen kesintisiz müsait bir aralık belirleyiniz.', 'Selected date range contains reserved or past dates. Please choose an uninterrupted stay range.', language)
           );
           return;
         }
@@ -255,6 +284,17 @@ export const AirbnbCalendar: React.FC<AirbnbCalendarProps> = ({
             const isCheckIn = dateStr === checkIn;
             const isCheckOut = dateStr === checkOut;
 
+            // Bu hücre, seçim akışında ÇIKIŞ günü olarak tıklanabilir mi?
+            // (Aynı gün devir: bu tarihin gecesi dolu olsa da, çıkış için seçilebilmeli)
+            const isPickableAsCheckout =
+              isBlocked &&
+              selectingStage === 'checkOut' &&
+              !!checkIn &&
+              !checkOut &&
+              dateStr > checkIn;
+            const isEffectivelyBlocked = isBlocked && !isPickableAsCheckout;
+            const isSpecialPrice = specialPriceDates.includes(dateStr);
+
             // In range between checkIn and (checkOut or hoveredDate)
             const activeEnd = checkOut || (selectingStage === 'checkOut' ? hoveredDate : null);
             const isInRange =
@@ -270,7 +310,11 @@ export const AirbnbCalendar: React.FC<AirbnbCalendarProps> = ({
 
             if (!isCurrentMonth) {
               cellStyle = 'text-neutral-600 opacity-40 cursor-default';
-            } else if (isBlocked) {
+            } else if (isPickableAsCheckout) {
+              cellStyle =
+                'bg-amber-500/15 text-amber-300 border-2 border-dashed border-amber-500/60 hover:bg-amber-500/25 font-semibold';
+              badgeText = 'Çıkış olabilir';
+            } else if (isEffectivelyBlocked) {
               cellStyle =
                 'bg-rose-950/40 text-rose-400/70 line-through cursor-not-allowed border border-rose-900/30 hover:bg-rose-900/50';
               badgeText = 'Dolu';
@@ -280,6 +324,9 @@ export const AirbnbCalendar: React.FC<AirbnbCalendarProps> = ({
               cellStyle = 'bg-amber-500 text-neutral-950 font-bold shadow-lg ring-2 ring-amber-300 scale-105 z-10';
             } else if (isInRange) {
               cellStyle = 'bg-amber-500/25 text-amber-200 font-semibold';
+            } else if (isSpecialPrice) {
+              cellStyle =
+                'bg-purple-500/15 text-purple-200 hover:bg-purple-500/25 border-2 border-purple-400/60 font-semibold';
             } else {
               cellStyle = 'bg-neutral-900/80 text-emerald-300 hover:bg-amber-500/20 hover:text-amber-300 border border-neutral-800/80';
             }
@@ -288,42 +335,50 @@ export const AirbnbCalendar: React.FC<AirbnbCalendarProps> = ({
               <button
                 key={`${dateStr}-${idx}`}
                 type="button"
-                disabled={!isCurrentMonth || isBlocked}
+                disabled={!isCurrentMonth || isEffectivelyBlocked}
                 onClick={() => handleDateClick(dateStr)}
                 onMouseEnter={() => {
-                  if (selectingStage === 'checkOut' && isCurrentMonth && !isBlocked) {
+                  if (selectingStage === 'checkOut' && isCurrentMonth && !isEffectivelyBlocked) {
                     setHoveredDate(dateStr);
                   }
                 }}
                 onMouseLeave={() => setHoveredDate(null)}
                 className={`relative h-10 sm:h-12 rounded-xl flex flex-col items-center justify-center text-xs sm:text-sm font-medium transition-all ${cellStyle}`}
                 title={
-                  isBlocked
+                  isPickableAsCheckout
+                    ? getUiText('Bu gece dolu, ancak çıkış günü olarak seçilebilir (16:00 sonrası yeni misafir gelir)', 'This night is booked, but can be selected as a checkout day (new guest arrives after 16:00)', language)
+                    : isEffectivelyBlocked
                     ? isPast
-                      ? language === 'tr'
-                        ? 'Geçmiş Tarih (Kapalı)'
-                        : 'Past Date (Closed)'
-                      : language === 'tr'
-                      ? 'Dolu / Rezerve'
-                      : 'Reserved / Unavailable'
+                      ? getUiText('Geçmiş Tarih (Kapalı)', 'Past Date (Closed)', language)
+                      : getUiText('Dolu / Rezerve', 'Reserved / Unavailable', language)
+                    : isSpecialPrice
+                    ? getUiText('Bu gün için özel fiyat tanımlı', 'A special price is set for this day', language)
                     : dateStr
                 }
               >
                 <span>{dayNum}</span>
-                {isBlocked && isCurrentMonth && (
+                {isEffectivelyBlocked && isCurrentMonth && (
                   <span className="text-[9px] text-rose-400 font-normal leading-none opacity-80 flex items-center gap-0.5">
                     <Lock className="w-2 h-2" />
                   </span>
                 )}
+                {isPickableAsCheckout && (
+                  <span className="text-[8px] uppercase tracking-tighter leading-none font-bold opacity-80">
+                    {getUiText('Çıkış olur', 'Checkout OK', language)}
+                  </span>
+                )}
                 {isCheckIn && (
                   <span className="text-[8px] uppercase tracking-tighter leading-none font-bold">
-                    {language === 'tr' ? 'Giriş' : 'In'}
+                    {getUiText('Giriş', 'In', language)}
                   </span>
                 )}
                 {isCheckOut && (
                   <span className="text-[8px] uppercase tracking-tighter leading-none font-bold">
-                    {language === 'tr' ? 'Çıkış' : 'Out'}
+                    {getUiText('Çıkış', 'Out', language)}
                   </span>
+                )}
+                {isSpecialPrice && !isEffectivelyBlocked && !isPickableAsCheckout && !isCheckIn && !isCheckOut && (
+                  <Sparkles className="absolute top-1 right-1 w-2.5 h-2.5 text-purple-300" />
                 )}
               </button>
             );
@@ -345,16 +400,28 @@ export const AirbnbCalendar: React.FC<AirbnbCalendarProps> = ({
           </div>
           <div>
             <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-              <span>{language === 'tr' ? 'Müsaitlik Takvimi' : 'Availability Calendar'}</span>
+              <span>{getUiText('Müsaitlik Takvimi', 'Availability Calendar', language)}</span>
             </h3>
             <p className="text-xs text-neutral-400 mt-0.5">
-              {language === 'tr'
-                ? 'Giriş ve çıkış yapmak istediğiniz tarihleri takvim üzerinden seçebilirsiniz'
-                : 'Select your preferred check-in and check-out dates on the calendar'}
+              {getUiText('Giriş ve çıkış yapmak istediğiniz tarihleri takvim üzerinden seçebilirsiniz', 'Select your preferred check-in and check-out dates on the calendar', language)}
             </p>
           </div>
         </div>
       </div>
+
+      {/* Takvim senkron uyarısı */}
+      {syncFailed && (
+        <div className="mb-5 p-3.5 rounded-2xl bg-amber-950/50 border border-amber-500/40 text-amber-100 text-xs sm:text-sm flex items-start gap-2.5">
+          <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <div className="flex-1">
+            {getUiText(
+              'Güncel müsaitlik bilgisi şu an alınamıyor. Takvimde dolu görünmeyen günler de dolu olabilir. Tarihlerinizi seçip WhatsApp üzerinden talep gönderin; müsaitliği ekibimiz onaylayacaktır.',
+              'We cannot load live availability right now. Some dates shown as free may already be booked. Choose your dates and send a request via WhatsApp; our team will confirm availability.',
+              language
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Range Error Alert */}
       {rangeError && (
@@ -377,17 +444,13 @@ export const AirbnbCalendar: React.FC<AirbnbCalendarProps> = ({
           }`}
         >
           <ChevronLeft className="w-4 h-4 text-amber-400" />
-          <span className="hidden sm:inline">{language === 'tr' ? 'Önceki Ay' : 'Previous'}</span>
+          <span className="hidden sm:inline">{getUiText('Önceki Ay', 'Previous', language)}</span>
         </button>
 
         <div className="text-xs sm:text-sm text-neutral-400 font-medium">
           {selectingStage === 'checkIn'
-            ? language === 'tr'
-              ? '👉 Lütfen Giriş Tarihini Seçiniz'
-              : '👉 Please Select Check-In Date'
-            : language === 'tr'
-            ? '👉 Lütfen Çıkış Tarihini Seçiniz'
-            : '👉 Please Select Check-Out Date'}
+            ? getUiText('👉 Lütfen Giriş Tarihini Seçiniz', '👉 Please Select Check-In Date', language)
+            : getUiText('👉 Lütfen Çıkış Tarihini Seçiniz', '👉 Please Select Check-Out Date', language)}
         </div>
 
         <button
@@ -395,7 +458,7 @@ export const AirbnbCalendar: React.FC<AirbnbCalendarProps> = ({
           onClick={handleNextMonth}
           className="p-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 hover:text-white transition-all flex items-center gap-1 text-xs sm:text-sm font-semibold cursor-pointer"
         >
-          <span className="hidden sm:inline">{language === 'tr' ? 'Sonraki Ay' : 'Next'}</span>
+          <span className="hidden sm:inline">{getUiText('Sonraki Ay', 'Next', language)}</span>
           <ChevronRight className="w-4 h-4 text-amber-400" />
         </button>
       </div>
@@ -413,21 +476,28 @@ export const AirbnbCalendar: React.FC<AirbnbCalendarProps> = ({
             <span className="w-3.5 h-3.5 rounded-md bg-neutral-900 border border-neutral-700 text-emerald-400 inline-flex items-center justify-center text-[10px] font-bold">
               ●
             </span>
-            <span className="text-neutral-300">{language === 'tr' ? 'Müsait Günler' : 'Available'}</span>
+            <span className="text-neutral-300">{getUiText('Müsait Günler', 'Available', language)}</span>
           </div>
 
           <div className="flex items-center gap-1.5">
             <span className="w-3.5 h-3.5 rounded-md bg-rose-950/60 border border-rose-800 text-rose-400 inline-flex items-center justify-center text-[10px] font-bold line-through">
               <Lock className="w-2 h-2" />
             </span>
-            <span className="text-neutral-300">{language === 'tr' ? 'Dolu / Kapalı Günler' : 'Booked / Closed'}</span>
+            <span className="text-neutral-300">{getUiText('Dolu / Kapalı Günler', 'Booked / Closed', language)}</span>
           </div>
 
           <div className="flex items-center gap-1.5">
             <span className="w-3.5 h-3.5 rounded-md bg-amber-500 text-neutral-950 inline-flex items-center justify-center text-[10px] font-bold">
               ✓
             </span>
-            <span className="text-neutral-300">{language === 'tr' ? 'Seçili Giriş / Çıkış' : 'Selected Dates'}</span>
+            <span className="text-neutral-300">{getUiText('Seçili Giriş / Çıkış', 'Selected Dates', language)}</span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="w-3.5 h-3.5 rounded-md bg-purple-500/20 border-2 border-purple-400/60 text-purple-300 inline-flex items-center justify-center">
+              <Sparkles className="w-2 h-2" />
+            </span>
+            <span className="text-neutral-300">{getUiText('Özel Fiyatlı Gün', 'Special Price Day', language)}</span>
           </div>
         </div>
 
@@ -437,13 +507,13 @@ export const AirbnbCalendar: React.FC<AirbnbCalendarProps> = ({
             <div className="text-xs text-amber-300 font-semibold">
               {checkIn && !checkOut && (
                 <span>
-                  {language === 'tr' ? `Giriş: ${checkIn}` : `Check-In: ${checkIn}`} (
-                  {language === 'tr' ? 'Çıkış seçiniz' : 'Pick checkout'})
+                  {getUiText(`Giriş: ${checkIn}`, `Check-In: ${checkIn}`, language)} (
+                  {getUiText('Çıkış seçiniz', 'Pick checkout', language)})
                 </span>
               )}
               {checkIn && checkOut && (
                 <span>
-                  {checkIn} → {checkOut} ({selectedNights} {language === 'tr' ? 'Gece' : 'Nights'})
+                  {checkIn} → {checkOut} ({selectedNights} {getUiText('Gece', 'Nights', language)})
                 </span>
               )}
             </div>
@@ -456,7 +526,7 @@ export const AirbnbCalendar: React.FC<AirbnbCalendarProps> = ({
               }}
               className="text-[11px] underline text-neutral-400 hover:text-white"
             >
-              {language === 'tr' ? 'Temizle' : 'Reset'}
+              {getUiText('Temizle', 'Reset', language)}
             </button>
           </div>
         )}

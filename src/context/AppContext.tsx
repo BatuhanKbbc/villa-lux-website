@@ -1,19 +1,20 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { Language, Currency, Villa, SiteSettings } from '../types/villa';
 import { VILLAS_DATA } from '../data/villasData';
+import { fetchPhotosForVilla } from '../lib/photos';
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  companyName: 'Villa Lux Group',
+  companyName: 'Villa Lux',
   phone: '+90 537 019 71 53',
   phoneDisplay: '+90 537 019 71 53 (7/24 VIP Destek)',
   whatsappNumber: '905370197153',
   email: 'info@luxgrouptr.com',
-  address: 'Seydikemer Merkez, Saklıkent Kanyonu Yolu, Fethiye - Muğla',
-  instagramUrl: 'https://www.instagram.com/villa___lux?igsh=dnk3bDVtNGczZzRk',
-  facebookUrl: 'https://facebook.com',
+  address: 'Seydikemer Merkez, Seydikemer / Muğla',
+  instagramUrl: 'https://www.instagram.com/villaluxseydikemer/',
+  facebookUrl: '',
   defaultWeeklyDiscountPercent: 5,
   agencyCommissionSavingPercent: 18,
-  airbnbIcalUrl: 'https://www.airbnb.com/calendar/ical/1426703999556242871.ics?t=341cf3d6968f4f938d331f8f2d1d642d&locale=tr',
+  carRentalWhatsappNumber: '905408480748',
 };
 
 interface AppContextType {
@@ -53,6 +54,11 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [language, setLanguage] = useState<Language>('tr');
+
+  // Erişilebilirlik ve SEO için sayfanın gerçek dil etiketini seçili dile göre güncelle
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
   const [currency, setCurrency] = useState<Currency>('TRY');
   const [darkMode, setDarkMode] = useState<boolean>(false);
   const [villas, setVillas] = useState<Villa[]>(VILLAS_DATA);
@@ -63,9 +69,28 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [bookingCheckIn, setBookingCheckIn] = useState<string>('');
   const [bookingCheckOut, setBookingCheckOut] = useState<string>('');
 
+  // Fotoğrafları Supabase veritabanından çekip villa listesine uygular.
+  // Supabase'de o villa için hiç fotoğraf yoksa (henüz yüklenmediyse) mevcut listeyi korur.
+  const applyPhotosFromSupabase = async (villaList: Villa[]): Promise<Villa[]> => {
+    try {
+      const photosByVilla = await Promise.all(
+        villaList.map((v) => fetchPhotosForVilla(v.id))
+      );
+      return villaList.map((v, idx) => {
+        const supaPhotos = photosByVilla[idx];
+        return supaPhotos.length > 0 ? { ...v, photos: supaPhotos } : v;
+      });
+    } catch (e) {
+      console.error('Supabase fotoğrafları yüklenemedi:', e);
+      return villaList;
+    }
+  };
+
   // Load site configuration dynamically from /site-config.json (editable via cPanel File Manager)
+  // Fotoğraflar artık site-config.json yerine Supabase'den geliyor.
   useEffect(() => {
     const loadSiteConfig = async () => {
+      let baseVillas: Villa[] = VILLAS_DATA;
       try {
         const response = await fetch(`/site-config.json?v=${new Date().getTime()}`);
         if (response.ok) {
@@ -74,7 +99,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             setSiteSettings((prev) => ({ ...prev, ...config.siteSettings }));
           }
           if (Array.isArray(config.villas) && config.villas.length > 0) {
-            const mergedVillas = config.villas.map((cfgVilla: any) => {
+            baseVillas = config.villas.map((cfgVilla: any) => {
               const defaultVilla = VILLAS_DATA.find((v) => v.id === cfgVilla.id) || VILLAS_DATA[0];
               return {
                 ...defaultVilla,
@@ -91,9 +116,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                 rooms: cfgVilla.rooms && cfgVilla.rooms.length > 0
                   ? cfgVilla.rooms
                   : defaultVilla?.rooms || [],
-                photos: cfgVilla.photos && cfgVilla.photos.length > 0
-                  ? cfgVilla.photos
-                  : defaultVilla?.photos || [],
+                // Not: cfgVilla.photos (eski site-config.json fotoğrafları) artık kullanılmıyor.
+                // Fotoğrafların tek kaynağı Supabase'dir, aşağıda uygulanır.
+                photos: defaultVilla?.photos || [],
                 aboutThisSpace: cfgVilla.aboutThisSpace || defaultVilla?.aboutThisSpace,
                 theSpace: cfgVilla.theSpace || defaultVilla?.theSpace,
                 guestAccess: cfgVilla.guestAccess || defaultVilla?.guestAccess,
@@ -101,16 +126,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                 registrationNumber: cfgVilla.registrationNumber || defaultVilla?.registrationNumber,
               };
             });
-            setVillas(mergedVillas);
-            setSelectedVilla(mergedVillas[0] || null);
-          } else {
-            setVillas(VILLAS_DATA);
-            setSelectedVilla(VILLAS_DATA.length > 0 ? VILLAS_DATA[0] : null);
           }
         }
       } catch (e) {
         console.info('Using built-in villa and site settings data');
       }
+
+      const villasWithPhotos = await applyPhotosFromSupabase(baseVillas);
+      setVillas(villasWithPhotos);
+      setSelectedVilla(villasWithPhotos[0] || null);
     };
     loadSiteConfig();
   }, []);

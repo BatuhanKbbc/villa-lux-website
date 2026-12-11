@@ -1,0 +1,112 @@
+# Villa Lux - LiteSpeed / Apache yapılandırması
+# Bu dosya build sırasında dist/.htaccess olarak kopyalanır ve sunucuya MUTLAKA yüklenmelidir
+# (nokta ile başladığı için Dosya Yöneticisi'nde gizli görünebilir).
+# 10 Aralık 2026: sunucudaki eski .htaccess ile birleştirildi (yönlendirmeler, sıkıştırma,
+# önbellek ve cPanel'in PHP sürümü bloğu korundu).
+
+DirectoryIndex index.html index.php
+ErrorDocument 404 /404.html
+
+# --- Gizli takvim yapılandırması: doğrudan erişim tamamen kapalı -----------------
+<Files "ical-config.php">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</Files>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # --- URL tekleştirme: www ve http -> https://luxgrouptr.com (kanonik adres) ---
+  RewriteCond %{HTTP_HOST} ^www\.luxgrouptr\.com [NC]
+  RewriteRule ^(.*)$ https://luxgrouptr.com/$1 [L,R=301]
+
+  RewriteCond %{HTTPS} off
+  RewriteRule ^(.*)$ https://luxgrouptr.com/$1 [L,R=301]
+
+  # ical-config.php hiçbir koşulda sunulmaz (ical-proxy.php onu sunucu içinde require eder)
+  RewriteRule ^ical-config\.php$ - [F,L]
+
+  # 1) Var olan dosyalar olduğu gibi sunulur (assets, görseller, ical-proxy.php, sitemap.xml ...)
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
+
+  # 2) Ana sayfa
+  RewriteRule ^$ index.html [L]
+
+  # 3) Ön-render edilmiş rotalar: /blog -> /blog/index.html, /blog/yazi -> /blog/yazi/index.html
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteCond %{REQUEST_FILENAME}/index.html -f
+  RewriteRule ^(.*?)/?$ $1/index.html [L]
+
+  # 4) Sadece istemci tarafında çalışan bilinen SPA rotaları -> index.html
+  RewriteRule ^admin(/.*)?$ index.html [L]
+
+  # 5) Geri kalan her şey: gerçek 404 (ErrorDocument ile /404.html gösterilir)
+  RewriteRule ^ - [R=404,L]
+</IfModule>
+
+# --- GZIP / Deflate sıkıştırma ---
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/plain
+  AddOutputFilterByType DEFLATE text/html
+  AddOutputFilterByType DEFLATE text/xml
+  AddOutputFilterByType DEFLATE text/css
+  AddOutputFilterByType DEFLATE application/xml
+  AddOutputFilterByType DEFLATE application/xhtml+xml
+  AddOutputFilterByType DEFLATE application/rss+xml
+  AddOutputFilterByType DEFLATE application/javascript
+  AddOutputFilterByType DEFLATE application/x-javascript
+  AddOutputFilterByType DEFLATE application/json
+  AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>
+
+# --- Tarayıcı önbelleği ---
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/jpg "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/gif "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType image/x-icon "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType font/woff "access plus 1 year"
+  ExpiresByType font/ttf "access plus 1 year"
+  # assets/ içindeki CSS ve JS dosya adları her build'de değişir
+  ExpiresByType text/css "access plus 1 month"
+  ExpiresByType application/javascript "access plus 1 month"
+</IfModule>
+
+# --- Güvenlik ve önbellek başlıkları ---
+<IfModule mod_headers.c>
+  Header set Strict-Transport-Security "max-age=31536000"
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-XSS-Protection "1; mode=block"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # HTML her zaman yeniden doğrulansın (yeni build hemen görünsün)
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+
+  # site-config.json hiç önbelleğe alınmasın
+  <Files "site-config.json">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires 0
+  </Files>
+</IfModule>
+
+# php -- BEGIN cPanel-generated handler, do not edit
+# Set the “ea-php72” package as the default “PHP” programming language.
+<IfModule mime_module>
+  AddHandler application/x-httpd-ea-php72 .php .php7 .phtml
+</IfModule>
+# php -- END cPanel-generated handler, do not edit

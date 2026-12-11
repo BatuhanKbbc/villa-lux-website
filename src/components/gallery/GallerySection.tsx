@@ -2,6 +2,7 @@ import { getUiText } from "../../ui-translations";
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
+import { ScrollReveal } from '../common/ScrollReveal';
 import { PhotoItem, RoomCategory } from '../../types/villa';
 import {
   X,
@@ -17,15 +18,24 @@ import {
 export const GallerySection: React.FC = () => {
   const { language, villas, darkMode } = useApp();
   const [selectedCategory, setSelectedCategory] = useState<RoomCategory>('all');
+  // Mobilde sayfa çok uzamasın diye başlangıçta sınırlı sayıda fotoğraf gösterilir
+  const INITIAL_PHOTO_LIMIT = 8;
+  const [showAllPhotos, setShowAllPhotos] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   // Combine photos from all villas
-  const allPhotos: PhotoItem[] = villas.flatMap((v) => v.photos);
+  const allPhotosRaw: PhotoItem[] = villas.flatMap((v) => v.photos);
+
+  // Kategori sırası (sekmelerle aynı sıra) — "Tümü" görünümünde fotoğraflar bu sıraya göre gruplanır
+  const categoryOrder: RoomCategory[] = ['video', 'pool', 'outdoor', 'living', 'kitchen', 'bedroom', 'bathroom'];
+  const allPhotos = [...allPhotosRaw].sort(
+    (a, b) => categoryOrder.indexOf(a.category) - categoryOrder.indexOf(b.category)
+  );
 
   const filteredPhotos =
     selectedCategory === 'all'
       ? allPhotos
-      : allPhotos.filter((p) => p.category === selectedCategory);
+      : allPhotosRaw.filter((p) => p.category === selectedCategory);
 
   const openLightbox = (index: number) => {
     setLightboxIndex(index);
@@ -75,7 +85,6 @@ export const GallerySection: React.FC = () => {
     { id: 'kitchen', label: { tr: 'Mutfak', en: 'Kitchen' } },
     { id: 'bedroom', label: { tr: 'Yatak Odaları', en: 'Bedrooms' } },
     { id: 'bathroom', label: { tr: 'Banyolar', en: 'Bathrooms' } },
-    { id: 'spa', label: { tr: 'Jakuzi & SPA', en: 'Jacuzzi & SPA' } },
   ];
 
   const isVideoItem = (item: PhotoItem) => {
@@ -91,20 +100,20 @@ export const GallerySection: React.FC = () => {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
+        <ScrollReveal>
         <div className="text-center max-w-3xl mx-auto mb-6">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold text-xs tracking-wider uppercase mb-2">
             <ImageIcon className="w-3.5 h-3.5" />
             <span>{getUiText('Fotoğraf & Video Galerisi', 'Photo & Video Gallery', language)}</span>
           </div>
           <h2 className="text-2xl sm:text-4xl font-serif font-bold mb-2">
-            {language === 'tr' ? 'Villalarımızdan Kareler & Video Turları' : 'Moments & Video Tours from Our Villas'}
+            {getUiText('Villalarımızdan Kareler & Video Turları', 'Moments & Video Tours from Our Villas', language)}
           </h2>
           <p className="text-xs sm:text-sm opacity-80">
-            {language === 'tr'
-              ? 'Yüksek çözünürlüklü fotoğraflar ve tanıtım videolarıyla villalarımızı keşfedin.'
-              : 'Explore our pools, rooms, and surroundings with high-resolution photography and video tours.'}
+            {getUiText('Yüksek çözünürlüklü fotoğraflar ve tanıtım videolarıyla villalarımızı keşfedin.', 'Explore our pools, rooms, and surroundings with high-resolution photography and video tours.', language)}
           </p>
         </div>
+        </ScrollReveal>
 
         {/* Category Filters */}
         <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
@@ -115,6 +124,7 @@ export const GallerySection: React.FC = () => {
                 key={cat.id}
                 onClick={() => {
                   setSelectedCategory(cat.id);
+                  setShowAllPhotos(false);
                   setLightboxIndex(null);
                 }}
                 className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
@@ -133,11 +143,11 @@ export const GallerySection: React.FC = () => {
 
         {/* Photo/Video Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {filteredPhotos.map((photo, index) => {
+          {(showAllPhotos ? filteredPhotos : filteredPhotos.slice(0, INITIAL_PHOTO_LIMIT)).map((photo, index) => {
             const isVideo = isVideoItem(photo);
             return (
+              <ScrollReveal key={photo.id} delay={(index % 4) * 0.08}>
               <div
-                key={photo.id}
                 onClick={() => openLightbox(index)}
                 className="group relative aspect-[4/3] rounded-2xl overflow-hidden cursor-pointer shadow-md bg-neutral-800 border border-neutral-500/20"
               >
@@ -166,26 +176,39 @@ export const GallerySection: React.FC = () => {
                 ) : (
                   <img
                     src={photo.url}
-                    alt={(photo.title[language] || photo.title.en)}
+                    alt={(photo.title[language] || photo.title.en) || 'Villa Lux'}
                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                   />
                 )}
 
                 {/* Overlay with zoom/play icon */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-white font-semibold text-xs sm:text-sm">
-                      {(photo.title[language] || photo.title.en)}
-                    </span>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4">
+                  <div className="flex items-center justify-end">
                     <div className="p-2 rounded-full bg-amber-500 text-neutral-950">
                       {isVideo ? <Video className="w-4 h-4" /> : <Expand className="w-4 h-4" />}
                     </div>
                   </div>
                 </div>
               </div>
+              </ScrollReveal>
             );
           })}
         </div>
+
+        {!showAllPhotos && filteredPhotos.length > INITIAL_PHOTO_LIMIT && (
+          <div className="flex justify-center mt-6">
+            <button
+              onClick={() => setShowAllPhotos(true)}
+              className="px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold text-xs sm:text-sm transition-all shadow-md"
+            >
+              {getUiText(
+                `Tüm Fotoğrafları Göster (${filteredPhotos.length})`,
+                `Show All Photos (${filteredPhotos.length})`,
+                language
+              )}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* FULLSCREEN LIGHTBOX MODAL */}
@@ -212,15 +235,12 @@ export const GallerySection: React.FC = () => {
                 <span className="px-3 py-1 rounded-full bg-amber-500 text-neutral-950 font-bold text-xs shadow-md">
                   {lightboxIndex + 1} / {filteredPhotos.length}
                 </span>
-                <strong className="truncate max-w-xs sm:max-w-md">
-                  {(filteredPhotos[lightboxIndex].title[language] || filteredPhotos[lightboxIndex].title.en)}
-                </strong>
               </div>
 
               <button
                 onClick={closeLightbox}
                 className="p-3 rounded-full bg-white/10 hover:bg-amber-500 hover:text-neutral-950 text-white transition-all cursor-pointer shadow-lg active:scale-95"
-                title={language === 'tr' ? 'Kapat (ESC)' : 'Close (ESC)'}
+                title={getUiText('Kapat (ESC)', 'Close (ESC)', language)}
               >
                 <X className="w-6 h-6" />
               </button>
@@ -233,14 +253,14 @@ export const GallerySection: React.FC = () => {
                 prevPhoto();
               }}
               className="absolute left-4 sm:left-8 p-3.5 rounded-full bg-white/10 hover:bg-amber-500 hover:text-neutral-950 text-white transition-all z-50 cursor-pointer shadow-2xl active:scale-90"
-              title={language === 'tr' ? 'Önceki (←)' : 'Previous (←)'}
+              title={getUiText('Önceki (←)', 'Previous (←)', language)}
             >
               <ChevronLeft className="w-6 h-6" />
             </button>
 
             {/* Current Photo or Video */}
             <div
-              className="max-w-5xl max-h-[80vh] w-full flex flex-col items-center justify-center"
+              className="max-w-[95vw] xl:max-w-[1600px] max-h-[88vh] w-full flex flex-col items-center justify-center"
               onClick={(e) => e.stopPropagation()}
             >
               <AnimatePresence mode="wait">
@@ -274,8 +294,8 @@ export const GallerySection: React.FC = () => {
                   ) : (
                     <img
                       src={filteredPhotos[lightboxIndex].url}
-                      alt={(filteredPhotos[lightboxIndex].title[language] || filteredPhotos[lightboxIndex].title.en)}
-                      className="max-w-full max-h-[75vh] object-contain rounded-2xl shadow-2xl border border-white/10"
+                      alt={(filteredPhotos[lightboxIndex].title[language] || filteredPhotos[lightboxIndex].title.en) || 'Villa Lux'}
+                      className="max-w-full max-h-[82vh] w-auto h-auto object-contain rounded-2xl shadow-2xl border border-white/10"
                     />
                   )}
 
@@ -295,7 +315,7 @@ export const GallerySection: React.FC = () => {
                 nextPhoto();
               }}
               className="absolute right-4 sm:right-8 p-3.5 rounded-full bg-white/10 hover:bg-amber-500 hover:text-neutral-950 text-white transition-all z-50 cursor-pointer shadow-2xl active:scale-90"
-              title={language === 'tr' ? 'Sonraki (→)' : 'Next (→)'}
+              title={getUiText('Sonraki (→)', 'Next (→)', language)}
             >
               <ChevronRight className="w-6 h-6" />
             </button>

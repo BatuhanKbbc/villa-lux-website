@@ -53,7 +53,7 @@ export const ContactSection: React.FC = () => {
       id: 'address',
       icon: <MapPin className="w-6 h-6 text-amber-500" />,
       title: { tr: 'Ofis ve Konum', en: 'Office & Location' },
-      value: siteSettings.address || 'Seydikemer Merkez, Fethiye - Muğla',
+      value: siteSettings.address || 'Seydikemer Merkez, Seydikemer / Muğla',
       subtitle: { tr: 'Saklıkent Kanyonu Yolu Üzeri', en: 'On the road to Saklikent Canyon' },
       actionUrl: 'https://maps.app.goo.gl/baLDo1CokAA9SxKH8',
       buttonText: { tr: 'Haritada Aç & Yol Tarifi', en: 'Open on Google Maps' },
@@ -75,12 +75,10 @@ export const ContactSection: React.FC = () => {
             <span>{getUiText('7/24 VIP Danışma', '24/7 VIP Concierge', language)}</span>
           </div>
           <h2 className="text-3xl sm:text-5xl font-serif font-bold mb-4">
-            {language === 'tr' ? 'Bizimle İletişime Geçin' : 'Contact Us'}
+            {getUiText('Bizimle İletişime Geçin', 'Contact Us', language)}
           </h2>
           <p className="text-sm sm:text-base opacity-80">
-            {language === 'tr'
-              ? 'Aracı komisyonu olmadan rezervasyon yaptırmak, villalarımız hakkında bilgi almak veya yol tarifi istemek için 7/24 hizmetinizdeyiz.'
-              : 'We are available 24/7 for zero-commission direct bookings, villa inquiries, or driving directions.'}
+            {getUiText('Aracı komisyonu olmadan rezervasyon yaptırmak, villalarımız hakkında bilgi almak veya yol tarifi istemek için 7/24 hizmetinizdeyiz.', 'We are available 24/7 for zero-commission direct bookings, villa inquiries, or driving directions.', language)}
           </p>
         </div>
 
@@ -131,14 +129,10 @@ export const ContactSection: React.FC = () => {
                 {getUiText('Konum & Ulaşım Kolaylığı', 'Location & Easy Access', language)}
               </span>
               <h3 className="text-2xl sm:text-3xl font-serif font-bold mb-4">
-                {language === 'tr'
-                  ? 'Seydikemer, Muğla • Fethiye’nin Yan Başında'
-                  : 'Seydikemer, Mugla • Right Next to Fethiye'}
+                {getUiText('Seydikemer, Muğla • Fethiye’nin Yan Başında', 'Seydikemer, Mugla • Right Next to Fethiye', language)}
               </h3>
               <p className="text-xs sm:text-sm leading-relaxed opacity-80 mb-6">
-                {language === 'tr'
-                  ? 'Dalaman Havalimanı’ndan kolay araç kiralama veya özel transferimizle 55 dakikada ulaşabilirsiniz. Seydikemer ilçe merkezi villalara sadece 800 metre mesafededir.'
-                  : 'Easily reachable in 55 minutes from Dalaman Airport via rental car or our VIP transfer. Seydikemer town center is just 800m away.'}
+                {getUiText('Dalaman Havalimanı’ndan kolay araç kiralama veya özel transferimizle 55 dakikada ulaşabilirsiniz. Seydikemer ilçe merkezi villalara sadece 800 metre mesafededir.', 'Easily reachable in 55 minutes from Dalaman Airport via rental car or our VIP transfer. Seydikemer town center is just 800m away.', language)}
               </p>
 
               <div className="flex flex-wrap gap-3">
@@ -153,7 +147,7 @@ export const ContactSection: React.FC = () => {
                 </a>
 
                 <a
-                  href="https://www.instagram.com/villa___lux?igsh=dnk3bDVtNGczZzRk"
+                  href="https://www.instagram.com/villaluxseydikemer/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-4 py-3 rounded-xl border border-amber-500/30 text-xs font-semibold flex items-center gap-2 hover:bg-amber-500/10"
@@ -187,7 +181,7 @@ export const ContactSection: React.FC = () => {
                     className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold text-sm shadow-xl hover:scale-105 transition-all duration-300"
                   >
                     <Navigation className="w-4 h-4" />
-                    {language === 'tr' ? 'Google Haritalar\'da Aç' : 'Open in Google Maps'}
+                    {getUiText('Google Haritalar\'da Aç', 'Open in Google Maps', language)}
                   </a>
                 </div>
               </div>

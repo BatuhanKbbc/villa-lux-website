@@ -1,16 +1,16 @@
 {
   "siteSettings": {
-    "companyName": "Villa Lux Group",
+    "companyName": "Villa Lux",
     "phone": "+90 537 019 71 53",
     "phoneDisplay": "+90 537 019 71 53 (7/24 VIP Destek)",
     "whatsappNumber": "905370197153",
     "email": "info@luxgrouptr.com",
-    "address": "Seydikemer Merkez, Saklıkent Kanyonu Yolu, Fethiye - Muğla",
-    "instagramUrl": "https://www.instagram.com/villa___lux?igsh=dnk3bDVtNGczZzRk",
-    "facebookUrl": "https://facebook.com",
+    "address": "Seydikemer Merkez, Seydikemer / Muğla",
+    "instagramUrl": "https://www.instagram.com/villaluxseydikemer/",
+    "facebookUrl": "",
     "defaultWeeklyDiscountPercent": 5,
     "agencyCommissionSavingPercent": 18,
-    "airbnbIcalUrl": "https://www.airbnb.com/calendar/ical/1426703999556242871.ics?t=341cf3d6968f4f938d331f8f2d1d642d&locale=tr"
+    "carRentalWhatsappNumber": "905408480748"
   },
   "villas": [
     {
@@ -20,7 +20,7 @@
         "tr": "Seydikemer'in Doğasında Korunaklı Özel Havuzlu & Bahçeli Lüks Kaçış",
         "en": "Luxury Secluded Private Pool & Garden Sanctuary in Seydikemer Nature"
       },
-      "location": "Seydikemer / Muğla (Saklıkent Kanyonu Yolu)",
+      "location": "Seydikemer Merkez, Seydikemer / Muğla",
       "registrationNumber": "48-10925",
       "description": {
         "tr": "Doğayla iç içe, şık ve modern tasarımıyla öne çıkan Villa Lux, konforlu ve keyifli bir konaklama deneyimi sunar. Özel havuzu, geniş bahçesi ve zarif dekorasyonu ile misafirlerine huzurlu bir ortam sağlar. Şehrin kalabalığından uzak, unutulmaz bir tatil için Villa Lux sizi bekliyor!",
@@ -29,12 +29,12 @@
       "bedrooms": 4,
       "bathrooms": 3,
       "maxGuests": 8,
-      "poolSize": "8.00m x 4.00m (Derinlik 1.50m - %100 Korunaklı)",
+      "poolSize": "9.00m x 4.00m (Derinlik 1.40m - %100 Korunaklı)",
       "distanceToSea": "25 km (Patara / Ölüdeniz)",
       "distanceToAirport": "65 km (Dalaman DLM)",
       "distanceToMarket": "800 m",
       "distanceToSaklikent": "8 km (10 Dk)",
-      "featuredImage": "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1600&q=80",
+      "featuredImage": "/og-image.jpg",
       "seasonalPrices": [
         {
           "startDate": "2026-04-01",
@@ -72,8 +72,7 @@
           "minStayDays": 3
         }
       ],
-      "blockedDates": [],
-      "airbnbIcalUrl": "https://www.airbnb.com/calendar/ical/1426703999556242871.ics?t=341cf3d6968f4f938d331f8f2d1d642d&locale=tr"
+      "blockedDates": []
     }
   ]
 }

@@ -20,7 +20,9 @@ export interface SiteSettings {
   facebookUrl: string;
   defaultWeeklyDiscountPercent: number;
   agencyCommissionSavingPercent: number;
-  airbnbIcalUrl?: string;
+  // Not: iCal linkleri güvenlik nedeniyle burada TUTULMAZ — sadece sunucudaki
+  // public/ical-config.php dosyasında bulunur (bkz. public/ical-proxy.php).
+  carRentalWhatsappNumber?: string;
 }
 
 export type RoomCategory = 'all' | 'pool' | 'living' | 'kitchen' | 'bedroom' | 'spa' | 'outdoor' | 'bathroom' | 'video';
@@ -49,9 +51,10 @@ export interface PhotoItem {
 
 export interface RoomDetail {
   name: LocalizedString;
-  beds: string;
-  features: string[];
+  beds: LocalizedString;
+  features: LocalizedString[];
   image: string;
+  capacity?: number; // Bu odada rahatça konaklayabilecek misafir sayısı (Schema.org occupancy için)
 }
 
 export interface SeasonalPrice {
@@ -106,13 +109,13 @@ export interface Villa {
   discountPercentage?: number;
   monthlyPrices?: Record<string, number>;
   blockedDates: string[]; // YYYY-MM-DD
-  airbnbIcalUrl?: string; // For syncing with Airbnb
+  // iCal linkleri (Airbnb/Booking.com) istemci verisinde tutulmaz — bkz. public/ical-config.php
 }
 
 export interface Attraction {
   id: string;
   name: string;
-  category: 'beach' | 'canyon' | 'ancient' | 'nature' | 'town';
+  category: 'beach' | 'canyon' | 'ancient' | 'nature' | 'town' | 'activity';
   distanceKm: number;
   driveTimeMin: number;
   image: string;
@@ -135,6 +138,7 @@ export interface Review {
   guestName: string;
   city: string;
   date: string;
+  dateISO: string;
   rating: number;
   villaId: string;
   stayType: LocalizedString;

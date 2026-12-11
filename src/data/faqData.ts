@@ -3,112 +3,52 @@ import { FaqItem } from '../types/villa';
 export const FAQ_DATA: FaqItem[] = [
   {
     id: 'faq-1',
-    question: {
-      tr: 'Doğrudan rezervasyon yapmanın avantajı nedir?',
-      en: 'What is the advantage of booking directly with you?',
-    },
-    answer: {
-      tr: 'Airbnb veya Booking gibi aracı platformlar %15 ile %20 arasında komisyon kesmektedir. Web sitemiz veya WhatsApp hattımız üzerinden doğrudan rezervasyon yaptığınızda komisyon ödemezsiniz ve en iyi fiyat garantisine sahip olursunuz.',
-      en: 'Third-party platforms like Airbnb or Booking charge 15% to 20% commission fees. By booking directly through our website or WhatsApp, you pay zero commission and get our Best Price Guarantee.',
-    },
+    question: { tr: 'Doğrudan rezervasyon yapmanın avantajı nedir?', en: 'What is the advantage of booking directly with you?', de: 'Welche Vorteile hat eine Direktbuchung bei Ihnen?', ru: 'В чем преимущество прямого бронирования у вас?', es: '¿Cuál es la ventaja de reservar directamente con ustedes?' },
+    answer: { tr: 'Airbnb veya Booking gibi aracı platformlar %15 ile %20 arasında komisyon kesmektedir. Web sitemiz veya WhatsApp hattımız üzerinden doğrudan rezervasyon yaptığınızda komisyon ödemezsiniz ve en iyi fiyat garantisine sahip olursunuz.', en: 'Third-party platforms like Airbnb or Booking charge 15% to 20% commission fees. By booking directly through our website or WhatsApp, you pay zero commission and get our Best Price Guarantee.', de: 'Drittanbieter-Plattformen wie Airbnb oder Booking berechnen 15% bis 20% Provisionsgebühren. Bei Direktbuchung über unsere Website oder WhatsApp zahlen Sie keine Provision und erhalten unsere Bestpreisgarantie.', ru: 'Сторонние платформы, такие как Airbnb или Booking, взимают комиссию от 15% до 20%. При прямом бронировании через наш сайт или WhatsApp вы не платите комиссию и получаете гарантию лучшей цены.', es: 'Las plataformas de terceros como Airbnb o Booking cobran comisiones del 15% al 20%. Al reservar directamente a través de nuestro sitio web o WhatsApp, no paga comisión y obtiene nuestra Garantía de Mejor Precio.' },
   },
   {
     id: 'faq-2',
-    question: {
-      tr: 'Villaların havuzu tam olarak korunaklı ve dışarıdan görünmüyor mu?',
-      en: 'Is the pool completely private and secluded from outside view?',
-    },
-    answer: {
-      tr: 'Evet. Villalarımızın havuz terası ve bahçesi mimari olarak dışarıdan görünmeyecek şekilde tasarlanmıştır. Muhafazakar aileler, balayı çiftleri ve mahremiyetine önem veren misafirlerimiz tam bir gizlilik içinde rahatlıkla konaklayabilir.',
-      en: 'Yes. Our pool terraces and gardens are architecturally designed to be completely secluded from external view, offering complete privacy for couples and families.',
-    },
+    question: { tr: 'Villaların havuzu tam olarak korunaklı ve dışarıdan görünmüyor mu?', en: 'Is the pool completely private and secluded from outside view?', de: 'Ist der Pool vollständig privat und von außen nicht einsehbar?', ru: 'Полностью ли бассейн приватный и скрыт от посторонних глаз?', es: '¿Es la piscina completamente privada y está aislada de la vista exterior?' },
+    answer: { tr: 'Evet. Villalarımızın havuz terası ve bahçesi mimari olarak dışarıdan görünmeyecek şekilde tasarlanmıştır. Muhafazakar aileler, balayı çiftleri ve mahremiyetine önem veren misafirlerimiz tam bir gizlilik içinde rahatlıkla konaklayabilir.', en: 'Yes. Our pool terraces and gardens are architecturally designed to be completely secluded from external view, offering complete privacy for couples and families.', de: 'Ja. Unsere Poolterrassen und Gärten sind architektonisch so gestaltet, dass sie vollständig vor Einblicken von außen geschützt sind und Paaren und Familien vollständige Privatsphäre bieten.', ru: 'Да. Наши террасы у бассейна и сады спроектированы так, чтобы быть полностью скрытыми от посторонних глаз, обеспечивая полную приватность для пар и семей.', es: 'Sí. Nuestras terrazas de piscina y jardines están diseñados arquitectónicamente para estar completamente aislados de la vista exterior, ofreciendo total privacidad para parejas y familias.' },
   },
   {
     id: 'faq-3',
-    question: {
-      tr: 'Giriş (Check-in) ve Çıkış (Check-out) saatleri nedir?',
-      en: 'What are the Check-in and Check-out times?',
-    },
-    answer: {
-      tr: 'Giriş saatimiz 16:00, çıkış saatimiz 10:00’dur. Aradaki 6 saatlik süre villanın profesyonel ekiplerimizce detaylı temizliği, çarşaf/havlu değişimi, ozonla dezenfeksiyonu ve havuz filtre bakımı için kullanılmaktadır.',
-      en: 'Check-in is at 16:00 and Check-out is at 10:00. The 6-hour window is strictly reserved for deep sanitation, linen exchange, and pool maintenance.',
-    },
+    question: { tr: 'Giriş (Check-in) ve Çıkış (Check-out) saatleri nedir?', en: 'What are the Check-in and Check-out times?', de: 'Wie sind die Anreise- und Abreisezeiten?', ru: 'Каково время заезда и выезда?', es: '¿Cuáles son los horarios de entrada y salida?' },
+    answer: { tr: 'Giriş saatimiz 16:00, çıkış saatimiz 10:00’dur. Aradaki 6 saatlik süre villanın profesyonel ekiplerimizce detaylı temizliği, çarşaf/havlu değişimi, ozonla dezenfeksiyonu ve havuz filtre bakımı için kullanılmaktadır.', en: 'Check-in is at 16:00 and Check-out is at 10:00. The 6-hour window is strictly reserved for deep sanitation, linen exchange, and pool maintenance.', de: 'Anreise ist um 16:00 Uhr und Abreise um 10:00 Uhr. Das 6-stündige Zeitfenster ist ausschließlich für gründliche Reinigung, Wäschewechsel und Poolwartung reserviert.', ru: 'Заезд в 16:00, выезд в 10:00. 6-часовой промежуток строго зарезервирован для тщательной уборки, смены белья и обслуживания бассейна.', es: 'La entrada es a las 16:00 y la salida a las 10:00. La ventana de 6 horas está estrictamente reservada para limpieza profunda, cambio de ropa de cama y mantenimiento de la piscina.' },
   },
   {
     id: 'faq-4',
-    question: {
-      tr: 'Fiyatlara neler dahildir? Ekstra fatura veya gizli ücret var mı?',
-      en: 'What is included in the price? Are there hidden utility costs?',
-    },
-    answer: {
-      tr: 'Fiyatlarımıza elektrik, su, tüpgaz kullanımı, sınırsız yüksek hızlı Wi-Fi internet, günlük havuz ve bahçe bakımı ile giriş öncesi detaylı temizlik dahildir. Konaklamanız süresince hiçbir gizli ücret veya ek fatura ödemezsiniz.',
-      en: 'All prices include electricity, water, cooking gas, unlimited high-speed Wi-Fi, daily pool & garden maintenance, and pre-arrival deep cleaning with no hidden fees.',
-    },
+    question: { tr: 'Fiyatlara neler dahildir? Ekstra fatura veya gizli ücret var mı?', en: 'What is included in the price? Are there hidden utility costs?', de: 'Was ist im Preis inbegriffen? Gibt es versteckte Nebenkosten?', ru: 'Что входит в стоимость? Есть ли скрытые коммунальные расходы?', es: '¿Qué incluye el precio? ¿Hay costos ocultos de servicios?' },
+    answer: { tr: 'Fiyatlarımıza elektrik, su, tüpgaz kullanımı, sınırsız yüksek hızlı Wi-Fi internet ve günlük havuz/bahçe bakımı dahildir. Konaklama öncesi ve sonrası detaylı temizlik hizmeti, rezervasyon özetinde ayrı bir kalem olarak gösterilen tek seferlik bir temizlik ücreti karşılığında sağlanır — bu ücret gizli değildir, tarih seçtiğiniz anda fiyat özetinde net olarak görürsünüz. Konaklamanız süresince başka hiçbir gizli ücret veya ek fatura ödemezsiniz.', en: 'All prices include electricity, water, cooking gas, unlimited high-speed Wi-Fi, and daily pool & garden maintenance. Detailed cleaning before and after your stay is covered by a one-time cleaning fee, shown as a separate line item in your booking summary as soon as you select dates — it is never hidden. No other hidden fees or extra charges apply during your stay.', de: 'Alle Preise beinhalten Strom, Wasser, Kochgas, unbegrenztes Highspeed-WLAN sowie die tägliche Pool- und Gartenpflege. Die gründliche Reinigung vor und nach Ihrem Aufenthalt wird durch eine einmalige Reinigungsgebühr abgedeckt, die in Ihrer Buchungsübersicht als eigener Posten angezeigt wird, sobald Sie Daten auswählen — nie versteckt. Während Ihres Aufenthalts fallen keine weiteren versteckten Gebühren an.', ru: 'Все цены включают электричество, воду, газ для готовки, безлимитный высокоскоростной Wi-Fi и ежедневный уход за бассейном и садом. Тщательная уборка до и после проживания оплачивается единоразовым сбором за уборку, который отображается отдельной строкой в сводке бронирования сразу после выбора дат — он никогда не скрыт. Никаких других скрытых платежей во время проживания нет.', es: 'Todos los precios incluyen electricidad, agua, gas de cocina, Wi-Fi de alta velocidad ilimitado y mantenimiento diario de piscina y jardín. La limpieza detallada antes y después de su estancia se cubre con una tarifa de limpieza única, mostrada como una línea aparte en el resumen de su reserva en cuanto selecciona las fechas — nunca oculta. No se aplican otros cargos ocultos durante su estancia.' },
   },
   {
     id: 'faq-5',
-    question: {
-      tr: 'Rezervasyon ödemesi ve iptal koşulları nasıldır?',
-      en: 'How do payments and cancellation policies work?',
-    },
-    answer: {
-      tr: 'Rezervasyon anında toplam tutarın %30’u resmi şirket hesabımıza banka havalesi/EFT veya kredi kartı ile ön ödeme olarak alınır ve adınıza onay belgesi iletilir. Kalan bakiye villa girişinde ödenir.',
-      en: 'A 30% deposit is required via bank transfer or credit card to confirm your booking with an official voucher. The remaining balance is paid upon check-in.',
-    },
+    question: { tr: 'Rezervasyon ödemesi ve iptal koşulları nasıldır?', en: 'How do payments and cancellation policies work?', de: 'Wie funktionieren Zahlungs- und Stornierungsbedingungen?', ru: 'Как работают условия оплаты и отмены?', es: '¿Cómo funcionan las políticas de pago y cancelación?' },
+    answer: { tr: 'Rezervasyon anında toplam tutarın %30\u2019u resmi şirket hesabımıza banka havalesi/EFT veya kredi kartı ile ön ödeme olarak alınır ve adınıza onay belgesi iletilir. Kalan bakiye villa girişinde ödenir.\n\nİptal ve iade koşulları: Giriş tarihinden 30 gün veya daha önce yapılan iptallerde ön ödemenin tamamı iade edilir. 15-29 gün öncesinde yapılan iptallerde ön ödemenin %50\u2019si iade edilir. Giriş tarihine 14 günden az kala yapılan iptallerde veya gelinmemesi (no-show) durumunda ön ödeme iade edilmez. Tarih değişikliği talepleri, müsaitlik durumuna bağlı olarak rezervasyon başına bir kez ücretsiz yapılabilir. Net koşullar için lütfen rezervasyon öncesi bizimle WhatsApp üzerinden teyitleşin.', en: 'A 30% deposit is required via bank transfer or credit card to confirm your booking with an official voucher. The remaining balance is paid upon check-in.\n\nCancellation & refund policy: Cancellations made 30 days or more before check-in receive a full refund of the deposit. Cancellations made 15-29 days before check-in receive a 50% refund of the deposit. Cancellations made less than 14 days before check-in, or no-shows, are non-refundable. Date changes can be made once per booking free of charge, subject to availability. Please confirm exact terms with us via WhatsApp before booking.', de: 'Zur Bestätigung Ihrer Buchung mit einem offiziellen Gutschein ist eine Anzahlung von 30% per Banküberweisung oder Kreditkarte erforderlich. Der Restbetrag wird bei der Anreise bezahlt.\n\nStornierungs- und Rückerstattungsbedingungen: Bei Stornierungen 30 Tage oder mehr vor der Anreise wird die Anzahlung vollständig zurückerstattet. Bei Stornierungen 15-29 Tage vor der Anreise werden 50% der Anzahlung zurückerstattet. Bei Stornierungen weniger als 14 Tage vor der Anreise oder bei Nichterscheinen erfolgt keine Rückerstattung. Terminänderungen sind einmal pro Buchung kostenlos möglich, je nach Verfügbarkeit. Bitte bestätigen Sie die genauen Bedingungen vor der Buchung über WhatsApp.', ru: 'Для подтверждения бронирования официальным ваучером требуется депозит 30% банковским переводом или кредитной картой. Остаток оплачивается при заезде.\n\nПолитика отмены и возврата: При отмене за 30 дней и более до заезда депозит возвращается полностью. При отмене за 15-29 дней до заезда возвращается 50% депозита. При отмене менее чем за 14 дней до заезда или неявке депозит не возвращается. Изменение дат возможно один раз бесплатно в зависимости от наличия. Пожалуйста, уточните точные условия перед бронированием через WhatsApp.', es: 'Se requiere un depósito del 30% mediante transferencia bancaria o tarjeta de crédito para confirmar su reserva con un comprobante oficial. El saldo restante se paga al momento de la entrada.\n\nPolítica de cancelación y reembolso: Las cancelaciones realizadas 30 días o más antes de la entrada reciben un reembolso completo del depósito. Las cancelaciones realizadas entre 15 y 29 días antes reciben un reembolso del 50%. Las cancelaciones con menos de 14 días de antelación, o la no presentación, no son reembolsables. Los cambios de fecha se pueden hacer una vez por reserva sin cargo, sujeto a disponibilidad. Confirme las condiciones exactas con nosotros por WhatsApp antes de reservar.' },
   },
   {
     id: 'faq-6',
-    question: {
-      tr: 'Hasar depozitosu nedir ve ne zaman iade edilir?',
-      en: 'What is the damage deposit and when is it refunded?',
-    },
-    answer: {
-      tr: 'Giriş esnasında olası hasarlara karşı 3.000 TL hasar depozitosu alınır. Çıkış günü villada herhangi bir hasar veya kayıp tespit edilmemesi halinde depozitonuzun tamamı nakit veya anında IBAN hesabınıza iade edilir.',
-      en: 'A 3,000 TRY damage deposit is collected upon arrival. The full amount is refunded in cash or bank transfer immediately during check-out if no damage occurs.',
-    },
+    question: { tr: 'Hasar depozitosu nedir ve ne zaman iade edilir?', en: 'What is the damage deposit and when is it refunded?', de: 'Was ist die Kaution und wann wird sie zurückerstattet?', ru: 'Что такое залог за возможный ущерб и когда он возвращается?', es: '¿Qué es el depósito de daños y cuándo se reembolsa?' },
+    answer: { tr: 'Giriş esnasında olası hasarlara karşı 3.000 TL hasar depozitosu alınır. Çıkış günü villada herhangi bir hasar veya kayıp tespit edilmemesi halinde depozitonuzun tamamı nakit veya anında IBAN hesabınıza iade edilir.', en: 'A 3,000 TRY damage deposit is collected upon arrival. The full amount is refunded in cash or bank transfer immediately during check-out if no damage occurs.', de: 'Bei der Ankunft wird eine Kaution von 3.000 TRY erhoben. Der volle Betrag wird bei der Abreise in bar oder per Banküberweisung sofort zurückerstattet, sofern kein Schaden entstanden ist.', ru: 'При заезде взимается залог в размере 3000 турецких лир. Вся сумма возвращается наличными или банковским переводом сразу при выезде, если ущерба не обнаружено.', es: 'Se cobra un depósito de daños de 3.000 TRY a la llegada. El monto total se reembolsa en efectivo o transferencia bancaria inmediatamente durante la salida si no se produce ningún daño.' },
   },
   {
     id: 'faq-7',
-    question: {
-      tr: 'Bebek yatağı ve mama sandalyesi mevcut mu?',
-      en: 'Are baby cribs and high chairs available?',
-    },
-    answer: {
-      tr: 'Evet. Bebekli ailelerimiz için ahşap/park beşik ve mama sandalyesi ücretsiz olarak temin edilmektedir. Rezervasyon sırasında veya girişten önce talep etmeniz yeterlidir.',
-      en: 'Yes. Baby cots/cribs and high chairs are provided free of charge upon request during booking.',
-    },
+    question: { tr: 'Bebek yatağı ve mama sandalyesi mevcut mu?', en: 'Are baby cribs and high chairs available?', de: 'Sind Babybetten und Hochstühle verfügbar?', ru: 'Есть ли детские кроватки и стульчики для кормления?', es: '¿Hay cunas y tronas para bebés disponibles?' },
+    answer: { tr: 'Evet. Bebekli ailelerimiz için ahşap/park beşik ve mama sandalyesi ücretsiz olarak temin edilmektedir. Rezervasyon sırasında veya girişten önce talep etmeniz yeterlidir.', en: 'Yes. Baby cots/cribs and high chairs are provided free of charge upon request during booking.', de: 'Ja. Babybetten und Hochstühle werden auf Anfrage bei der Buchung kostenlos zur Verfügung gestellt.', ru: 'Да. Детские кроватки и стульчики для кормления предоставляются бесплатно по запросу при бронировании.', es: 'Sí. Las cunas y tronas para bebés se proporcionan de forma gratuita bajo solicitud durante la reserva.' },
   },
   {
     id: 'faq-8',
-    question: {
-      tr: 'Villalarda Wi-Fi hızı nasıl? Uzaktan çalışmaya uygun mu?',
-      en: 'How is the Wi-Fi speed? Is it suitable for remote work?',
-    },
-    answer: {
-      tr: 'Evet, villalarımızın tamamında güçlü ve sınırsız Wi-Fi internet altyapısı bulunmaktadır. Doğa içinde tatil yaparken Zoom toplantılarına katılabilir, uzaktan kesintisiz çalışabilir ve 4K film izleyebilirsiniz.',
-      en: 'Yes, all our villas are equipped with robust, unlimited high-speed Wi-Fi, perfect for remote working, video calls, and 4K streaming.',
-    },
+    question: { tr: 'Villalarda Wi-Fi hızı nasıl? Uzaktan çalışmaya uygun mu?', en: 'How is the Wi-Fi speed? Is it suitable for remote work?', de: 'Wie ist die WLAN-Geschwindigkeit? Eignet es sich für Remote-Arbeit?', ru: 'Какая скорость Wi-Fi? Подходит ли она для удаленной работы?', es: '¿Cómo es la velocidad del Wi-Fi? ¿Es adecuada para el trabajo remoto?' },
+    answer: { tr: 'Evet, villalarımızın tamamında güçlü ve sınırsız Wi-Fi internet altyapısı bulunmaktadır. Doğa içinde tatil yaparken Zoom toplantılarına katılabilir, uzaktan kesintisiz çalışabilir ve 4K film izleyebilirsiniz.', en: 'Yes, all our villas are equipped with robust, unlimited high-speed Wi-Fi, perfect for remote working, video calls, and 4K streaming.', de: 'Ja, alle unsere Villen sind mit leistungsstarkem, unbegrenztem Highspeed-WLAN ausgestattet, perfekt für Remote-Arbeit, Videoanrufe und 4K-Streaming.', ru: 'Да, все наши виллы оснащены мощным безлимитным высокоскоростным Wi-Fi, идеальным для удаленной работы, видеозвонков и 4K-стриминга.', es: 'Sí, todas nuestras villas cuentan con Wi-Fi de alta velocidad robusto e ilimitado, perfecto para trabajo remoto, videollamadas y streaming en 4K.' },
   },
   {
     id: 'faq-9',
-    question: {
-      tr: 'Market, restoran ve gezilecek yerlere mesafe nedir? Araç gerekli mi?',
-      en: 'How far are markets, restaurants, and attractions? Is a car needed?',
-    },
-    answer: {
-      tr: 'Villalarımız doğanın içinde sessiz bir konumdadır. Temel marketler ve yerel lezzet restoranları araçla 3-5 dakika mesafededir. Saklıkent Kanyonu 15 dk, Patara Plajı 25 dk, Fethiye Merkez ve Ölüdeniz 30-35 dk mesafededir. Bölgeyi rahat gezebilmeniz için şahsi veya kiralık araçla gelmenizi tavsiye ederiz. Talep eden misafirlerimize VIP transfer ve araç kiralama desteği veriyoruz.',
-      en: 'Our villas are nestled in quiet nature. Grocery stores and restaurants are 3-5 minutes by car. Saklikent is 15 mins, Patara Beach 25 mins, and Oludeniz 30 mins away. Having a car is recommended. VIP transfers and car rentals can be arranged upon request.',
-    },
+    question: { tr: 'Market, restoran ve gezilecek yerlere mesafe nedir? Araç gerekli mi?', en: 'How far are markets, restaurants, and attractions? Is a car needed?', de: 'Wie weit sind Märkte, Restaurants und Sehenswürdigkeiten entfernt? Wird ein Auto benötigt?', ru: 'Как далеко рынки, рестораны и достопримечательности? Нужна ли машина?', es: '¿A qué distancia están los mercados, restaurantes y atracciones? ¿Se necesita coche?' },
+    answer: { tr: 'Villalarımız doğanın içinde sessiz bir konumdadır. Temel marketler ve yerel lezzet restoranları araçla 3-5 dakika mesafededir. Saklıkent Kanyonu 15 dk, Ölüdeniz 35 dk, Patara Plajı 40 dk mesafededir. Bölgeyi rahat gezebilmeniz için şahsi veya kiralık araçla gelmenizi tavsiye ederiz. Talep eden misafirlerimize VIP transfer ve araç kiralama desteği veriyoruz.', en: 'Our villas are nestled in quiet nature. Grocery stores and restaurants are 3-5 minutes by car. Saklikent is 15 mins, Oludeniz is 35 mins, and Patara Beach is 40 mins away. Having a car is recommended. VIP transfers and car rentals can be arranged upon request.', de: 'Unsere Villen liegen inmitten ruhiger Natur. Lebensmittelgeschäfte und Restaurants sind 3-5 Minuten mit dem Auto entfernt. Saklikent ist 15 Minuten, Ölüdeniz 35 Minuten und Patara Beach 40 Minuten entfernt. Ein Auto wird empfohlen. VIP-Transfers und Mietwagen können auf Anfrage arrangiert werden.', ru: 'Наши виллы расположены в тихой природной зоне. Продуктовые магазины и рестораны находятся в 3-5 минутах езды. Саклыкент — 15 минут, Олюдениз — 35 минут, пляж Патара — 40 минут. Рекомендуется иметь машину. VIP-трансферы и аренда авто организуются по запросу.', es: 'Nuestras villas están enclavadas en una naturaleza tranquila. Los supermercados y restaurantes están a 3-5 minutos en coche. Saklikent está a 15 minutos, Ölüdeniz a 35 minutos y la playa de Patara a 40 minutos. Se recomienda tener coche. Se pueden organizar traslados VIP y alquiler de coches bajo solicitud.' },
   },
   {
     id: 'faq-10',
-    question: {
-      tr: 'Evcil hayvan kabul ediliyor mu?',
-      en: 'Are pets allowed in the villas?',
-    },
-    answer: {
-      tr: 'Yüksek hijyen standartlarımız ve sonraki misafirlerimizin olası alerji hassasiyetleri sebebiyle genel olarak evcil hayvan kabul edilmemektedir. Özel durumlarda küçük ırk evcil hayvanlar için önceden yazılı onay alınması gerekmektedir.',
-      en: 'To uphold strict hygiene standards and protect allergy-sensitive guests, pets are generally not allowed. Exceptions for small pets may be granted with prior written approval.',
-    },
+    question: { tr: 'Evcil hayvan kabul ediliyor mu?', en: 'Are pets allowed in the villas?', de: 'Sind Haustiere in den Villen erlaubt?', ru: 'Разрешены ли домашние животные на виллах?', es: '¿Se permiten mascotas en las villas?' },
+    answer: { tr: 'Yüksek hijyen standartlarımız ve sonraki misafirlerimizin olası alerji hassasiyetleri sebebiyle genel olarak evcil hayvan kabul edilmemektedir. Özel durumlarda küçük ırk evcil hayvanlar için önceden yazılı onay alınması gerekmektedir.', en: 'To uphold strict hygiene standards and protect allergy-sensitive guests, pets are generally not allowed. Exceptions for small pets may be granted with prior written approval.', de: 'Um strenge Hygienestandards einzuhalten und allergieempfindliche Gäste zu schützen, sind Haustiere grundsätzlich nicht gestattet. Ausnahmen für kleine Haustiere können mit vorheriger schriftlicher Genehmigung gewährt werden.', ru: 'Для соблюдения строгих гигиенических норм и защиты гостей с аллергией домашние животные, как правило, не допускаются. Исключения для мелких животных могут быть сделаны с предварительного письменного согласия.', es: 'Para mantener estrictos estándares de higiene y proteger a los huéspedes sensibles a alergias, generalmente no se permiten mascotas. Se pueden conceder excepciones para mascotas pequeñas con aprobación previa por escrito.' },
   },
 ];

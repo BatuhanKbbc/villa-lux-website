@@ -108,89 +108,92 @@ export function parseIcalString(icsText: string): { events: CalendarEvent[]; blo
   return { events, blockedDates };
 }
 
+/** Takvim kaynakları — gerçek iCal linkleri SADECE sunucudaki ical-config.php içindedir. */
+export type CalendarSource = 'airbnb' | 'booking';
+
+export const DEFAULT_CALENDAR_SOURCES: CalendarSource[] = ['airbnb', 'booking'];
+
 /**
- * Fetch and parse Airbnb iCal calendar from backend API route or directly
+ * Fetches multiple iCal sources (e.g. Airbnb + Booking.com) in parallel and merges
+ * their blocked dates and events into a single result. A date is considered blocked
+ * if ANY of the sources reports it as blocked — this prevents double-bookings across
+ * platforms. If a source fails, the others still count; if all fail, `success: false`
+ * is returned so the UI can warn the guest instead of showing stale data.
+ *
+ * Güvenlik: İstemci artık hiçbir iCal linki bilmez; proxy'ye sadece villa kimliği ve
+ * kaynak adı gönderilir (`/ical-proxy.php?villa=villa-lux&source=airbnb`).
  */
-export async function fetchAirbnbCalendar(customIcalUrl?: string): Promise<IcalSyncResult> {
-  const targetUrl = customIcalUrl || 'https://www.airbnb.com/calendar/ical/1426703999556242871.ics?t=341cf3d6968f4f938d331f8f2d1d642d&locale=tr';
+export async function fetchMergedCalendars(
+  villaId: string = 'villa-lux',
+  sources: CalendarSource[] = DEFAULT_CALENDAR_SOURCES,
+): Promise<IcalSyncResult> {
   const nowIso = new Date().toISOString();
+  const results = await Promise.all(sources.map((s) => fetchCalendarSource(villaId, s)));
 
-  // Try fetching via local backend proxy first to avoid CORS
+  const blockedSet = new Set<string>();
+  const mergedEvents: CalendarEvent[] = [];
+  let anySuccess = false;
+
+  for (const r of results) {
+    if (r.success) {
+      anySuccess = true;
+      r.blockedDates.forEach((d) => blockedSet.add(d));
+      mergedEvents.push(...r.events);
+    }
+  }
+
+  if (!anySuccess) {
+    // Hiçbir kaynağa ulaşılamadı. Eskiden burada gömülü (eskimiş) bir takvim dönüyordu;
+    // bu, dolu günleri müsait gösterebildiği için kaldırıldı. Artık başarısızlık açıkça
+    // bildiriliyor ve takvim bileşeni misafire uyarı gösteriyor.
+    return {
+      success: false,
+      events: [],
+      blockedDates: [],
+      totalBlockedNights: 0,
+      lastSync: nowIso,
+      error: 'all_sources_failed',
+    };
+  }
+
+  const blockedDates = Array.from(blockedSet).sort();
+
+  return {
+    success: true,
+    events: mergedEvents,
+    blockedDates,
+    totalBlockedNights: blockedDates.length,
+    lastSync: nowIso,
+  };
+}
+
+/**
+ * Tek bir takvim kaynağını sunucu tarafındaki PHP proxy üzerinden çeker ve ayrıştırır.
+ * Başarısız olursa `success: false` döner.
+ */
+export async function fetchCalendarSource(villaId: string, source: CalendarSource): Promise<IcalSyncResult> {
+  const nowIso = new Date().toISOString();
   try {
-    const apiUrl = `/api/calendar/ical?url=${encodeURIComponent(targetUrl)}`;
-    const res = await fetch(apiUrl, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
-    });
-
+    const params = new URLSearchParams({ villa: villaId, source });
+    const res = await fetch(`/ical-proxy.php?${params.toString()}`, { cache: 'no-store' });
     if (res.ok) {
-      const data = await res.json();
-      if (data && Array.isArray(data.blockedDates)) {
+      const text = await res.text();
+      if (text.includes('BEGIN:VCALENDAR')) {
+        const parsed = parseIcalString(text);
         return {
           success: true,
-          events: data.events || [],
-          blockedDates: data.blockedDates,
-          totalBlockedNights: data.blockedDates.length,
-          lastSync: data.lastSync || nowIso,
+          events: parsed.events,
+          blockedDates: parsed.blockedDates,
+          totalBlockedNights: parsed.blockedDates.length,
+          lastSync: nowIso,
         };
       }
     }
   } catch (err) {
-    console.warn('Backend iCal proxy fetch failed, falling back to direct parse...', err);
+    console.warn(`iCal proxy fetch failed (${source})`, err);
   }
 
-  // Direct fetch fallback or backup data
-  try {
-    const res = await fetch(targetUrl);
-    if (res.ok) {
-      const text = await res.text();
-      const parsed = parseIcalString(text);
-      return {
-        success: true,
-        events: parsed.events,
-        blockedDates: parsed.blockedDates,
-        totalBlockedNights: parsed.blockedDates.length,
-        lastSync: nowIso,
-      };
-    }
-  } catch (directErr) {
-    console.warn('Direct iCal fetch was blocked by CORS or network, using initial sync data', directErr);
-  }
-
-  // Safe default fallback from latest known iCal state (Aug-Sep 2026)
-  const initialKnownIcs = `BEGIN:VCALENDAR
-VERSION:2.0
-PRODID:-//Airbnb Inc//Hosting Calendar 1.0//EN
-BEGIN:VEVENT
-DTSTART;VALUE=DATE:20260812
-DTEND;VALUE=DATE:20260824
-SUMMARY:Airbnb (Not available)
-END:VEVENT
-BEGIN:VEVENT
-DTSTART;VALUE=DATE:20260824
-DTEND;VALUE=DATE:20260828
-SUMMARY:Reserved
-END:VEVENT
-BEGIN:VEVENT
-DTSTART;VALUE=DATE:20260828
-DTEND;VALUE=DATE:20260831
-SUMMARY:Reserved
-END:VEVENT
-BEGIN:VEVENT
-DTSTART;VALUE=DATE:20260907
-DTEND;VALUE=DATE:20260911
-SUMMARY:Reserved
-END:VEVENT
-END:VCALENDAR`;
-
-  const fallbackParsed = parseIcalString(initialKnownIcs);
-  return {
-    success: true,
-    events: fallbackParsed.events,
-    blockedDates: fallbackParsed.blockedDates,
-    totalBlockedNights: fallbackParsed.blockedDates.length,
-    lastSync: nowIso,
-  };
+  return { success: false, events: [], blockedDates: [], totalBlockedNights: 0, lastSync: nowIso, error: 'fetch_failed' };
 }
 
 /**

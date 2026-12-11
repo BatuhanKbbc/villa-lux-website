@@ -253,11 +253,11 @@ export const VillaLuxLogo: React.FC<VillaLuxLogoProps> = ({
       <div className={`flex flex-col items-center justify-center select-none ${className}`}>
         {/* Main Laurel Wreath + VILLA LUX Text + Right Wreath */}
         <div className="flex items-center justify-center gap-2 sm:gap-6 md:gap-8">
-          <LeftLaurelBranch className="w-12 sm:w-20 md:w-24 lg:w-32 h-auto drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]" />
-          <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-serif font-bold tracking-[0.15em] text-transparent bg-clip-text bg-gradient-to-r from-[#D4AF37] via-[#FCF6BA] to-[#AA771C] drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)] uppercase">
+          <LeftLaurelBranch className="w-9 sm:w-14 md:w-18 lg:w-24 h-auto drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]" />
+          <div className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif font-bold tracking-[0.15em] text-transparent bg-clip-text bg-gradient-to-r from-[#D4AF37] via-[#FCF6BA] to-[#AA771C] drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)] uppercase">
             VILLA LUX
-          </h1>
-          <RightLaurelBranch className="w-12 sm:w-20 md:w-24 lg:w-32 h-auto drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]" />
+          </div>
+          <RightLaurelBranch className="w-9 sm:w-14 md:w-18 lg:w-24 h-auto drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]" />
         </div>
 
         {/* Bottom Gold Divider & Lotus Motif */}

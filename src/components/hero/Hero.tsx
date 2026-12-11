@@ -1,12 +1,10 @@
-import DatePicker, { registerLocale } from "react-datepicker";
-import "react-datepicker/dist/react-datepicker.css";
-import { tr, enUS } from "date-fns/locale";
-registerLocale("tr", tr);
-registerLocale("en", enUS);
+import { HeroDatePicker } from "./HeroDatePicker";
 import { getUiText } from "../../ui-translations";
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { VillaLuxLogo } from '../common/VillaLuxLogo';
+import { fetchSiteImageUrl, HERO_IMAGE_KEY } from '../../lib/siteImages';
+import { ParticleBackground } from '../common/ParticleBackground';
 
 import {
   Calendar,
@@ -19,11 +17,41 @@ import {
   Play,
   Image as ImageIcon,
   CheckCircle2,
+  BedDouble,
+  Bath,
+  Waves,
 } from 'lucide-react';
+
+const HERO_CACHE_KEY = 'vl_hero_image_url';
 
 export const Hero: React.FC = () => {
   const { language, villas, openBookingWithDates, setActiveTab } = useApp();
   const [selectedVillaId, setSelectedVillaId] = useState<string>(villas[0]?.id || '');
+  // Kapak görselinin adresi tarayıcıda saklanır: tekrar gelen ziyaretçide
+  // Supabase sorgusu beklenmeden fotoğraf hemen istenir.
+  const [heroImageUrl, setHeroImageUrl] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(HERO_CACHE_KEY);
+    } catch {
+      return null;
+    }
+  });
+  const [heroLoaded, setHeroLoaded] = useState(false);
+
+  useEffect(() => {
+    fetchSiteImageUrl(HERO_IMAGE_KEY).then((url) => {
+      if (!url) return;
+      setHeroImageUrl((prev) => {
+        if (prev !== url) setHeroLoaded(false);
+        return url;
+      });
+      try {
+        localStorage.setItem(HERO_CACHE_KEY, url);
+      } catch {
+        // Saklama kapalıysa sorun değil, sadece önbellek kullanılmaz
+      }
+    });
+  }, []);
   
   // Calculate dynamic default checkIn and checkOut (tomorrow & +6 nights)
   const defaultDates = React.useMemo(() => {
@@ -52,41 +80,82 @@ export const Hero: React.FC = () => {
     <section id="home-section" className="relative min-h-[90vh] flex items-center justify-center overflow-hidden pt-24 pb-16 bg-neutral-950">
       {/* Background Image with Luxury Overlays */}
       <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none bg-neutral-950">
-        <img 
-          src="/DSC05109.jpg" 
-          alt="Villa Lux Background" 
-          className="w-full h-full object-cover object-center opacity-50"
-          onError={(e) => {
-            // Fallback to a dark background if the image hasn't been uploaded yet
-            (e.target as HTMLImageElement).style.opacity = '0';
+        {/* Fotoğraf gelene kadar anında görünen koyu-altın geçiş */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse at 50% 35%, rgba(217,119,6,0.22) 0%, rgba(23,23,23,0) 60%), linear-gradient(180deg, #171717 0%, #0a0a0a 100%)',
           }}
         />
+        {heroImageUrl && (
+          <img
+            key={heroImageUrl}
+            src={heroImageUrl}
+            alt="Villa Lux Background"
+            decoding="async"
+            fetchPriority="high"
+            ref={(el) => {
+              if (el && el.complete && el.naturalWidth > 0) setHeroLoaded(true);
+            }}
+            onLoad={() => setHeroLoaded(true)}
+            onError={() => setHeroLoaded(false)}
+            className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ${
+              heroLoaded ? 'opacity-80' : 'opacity-0'
+            }`}
+          />
+        )}
         {/* Dark gradients to ensure text readability */}
-        <div className="absolute inset-0 bg-neutral-950/60 mix-blend-multiply" />
-        <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/40 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-b from-neutral-950/80 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-neutral-950/20 mix-blend-multiply" />
+        <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/15 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-b from-neutral-950/40 via-transparent to-transparent" />
+        <ParticleBackground className="absolute inset-0" particleCount={90} />
       </div>
 
       {/* Hero Content Container */}
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-white mt-8 sm:mt-12">
-        {/* Lux Group Badge */}
+        {/* Villa Lux Badge */}
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-semibold tracking-widest uppercase mb-6 backdrop-blur-md animate-pulse">
           <Crown className="w-4 h-4 text-amber-400" />
-          <span>{getUiText('VILLA LUX • LUX GROUP', 'VILLA LUX • LUX GROUP', language)}</span>
+          <span>{getUiText('VILLA LUX • SEYDİKEMER', 'VILLA LUX • SEYDİKEMER', language)}</span>
         </div>
 
         {/* Brand Title - Official Gold Wreath & Lotus Emblem */}
         <VillaLuxLogo variant="hero" className="mb-6" />
 
         {/* Exact Slogan Requested by User */}
-        <p className="text-lg sm:text-2xl md:text-3xl text-neutral-200 font-light max-w-3xl mx-auto mb-8 leading-relaxed">
-          {language === 'tr'
-            ? 'Seydikemer’in doğasında özel havuzlu lüks tatil'
-            : 'Luxury holiday with private secluded pool in the nature of Seydikemer'}
+        <h1 className="text-lg sm:text-2xl md:text-3xl text-neutral-200 font-light max-w-3xl mx-auto mb-3 leading-relaxed">
+          {getUiText('Seydikemer\u2019de 8 Kişilik Özel Havuzlu Villa', '8-Guest Private Pool Villa in Seydikemer', language)}
+        </h1>
+        <p className="text-sm sm:text-lg text-neutral-400 font-light max-w-2xl mx-auto mb-4 leading-relaxed">
+          {getUiText('Doğayla iç içe, şehrin gürültüsünden uzak, sakin bir konumda \u2014 Seydikemer merkezine yürüme mesafesinde, denize 25 km.', 'Immersed in nature, away from city noise, in a peaceful setting \u2014 walking distance to Seydikemer center, 25 km from the sea.', language)}
         </p>
 
+        {/* Quick Facts Summary */}
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 mb-8 text-xs sm:text-sm text-neutral-200 font-medium">
+          <span className="flex items-center gap-1.5">
+            <Users className="w-4 h-4 text-amber-400" />
+            {getUiText('8 Kişi', '8 Guests', language)}
+          </span>
+          <span className="text-neutral-600">·</span>
+          <span className="flex items-center gap-1.5">
+            <BedDouble className="w-4 h-4 text-amber-400" />
+            {getUiText('4 Yatak Odası', '4 Bedrooms', language)}
+          </span>
+          <span className="text-neutral-600">·</span>
+          <span className="flex items-center gap-1.5">
+            <Bath className="w-4 h-4 text-amber-400" />
+            {getUiText('3 Banyo', '3 Bathrooms', language)}
+          </span>
+          <span className="text-neutral-600">·</span>
+          <span className="flex items-center gap-1.5">
+            <Waves className="w-4 h-4 text-amber-400" />
+            {getUiText('Özel Havuz', 'Private Pool', language)}
+          </span>
+        </div>
+
         {/* CTA Buttons */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-14">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
           <button
             onClick={() => {
               setActiveTab('booking');
@@ -146,7 +215,7 @@ export const Hero: React.FC = () => {
                 <Calendar className="w-3.5 h-3.5" />
                 {getUiText('Giriş Tarihi', 'Check-in', language)}
               </label>
-              <DatePicker
+              <HeroDatePicker
                 selected={new Date(checkIn)}
                 onChange={(date: Date | null) => { if (date) { const d = new Date(date.getTime() - date.getTimezoneOffset() * 60000); setCheckIn(d.toISOString().split("T")[0]); } }}
                 selectsStart
@@ -165,7 +234,7 @@ export const Hero: React.FC = () => {
                 <Calendar className="w-3.5 h-3.5" />
                 {getUiText('Çıkış Tarihi', 'Check-out', language)}
               </label>
-              <DatePicker
+              <HeroDatePicker
                 selected={new Date(checkOut)}
                 onChange={(date: Date | null) => { if (date) { const d = new Date(date.getTime() - date.getTimezoneOffset() * 60000); setCheckOut(d.toISOString().split("T")[0]); } }}
                 selectsEnd
@@ -202,7 +271,7 @@ export const Hero: React.FC = () => {
             </span>
             <span className="flex items-center gap-1.5">
               <Award className="w-4 h-4 text-amber-400" />
-              {getUiText('Lux Group Doğrudan Rezervasyon', 'Lux Group Direct Booking', language)}
+              {getUiText('Villa Lux Doğrudan Rezervasyon', 'Villa Lux Direct Booking', language)}
             </span>
           </div>
         </div>
