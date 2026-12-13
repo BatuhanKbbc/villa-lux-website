@@ -13,6 +13,11 @@ import {
   Send,
 } from 'lucide-react';
 
+// Google İşletme Profili (Villa LUX) puanı ve yorum sayısı
+const GOOGLE_RATING = 5.0;
+const GOOGLE_REVIEW_COUNT = 23; // 13.12.2026 itibarıyla
+const GOOGLE_PROFILE_URL = 'https://maps.app.goo.gl/baLDo1CokAA9SxKH8';
+
 export const ReviewsSection: React.FC = () => {
   const { language, darkMode, villas, selectedVilla } = useApp();
   const villaId = selectedVilla?.id || villas[0]?.id || 'villa-lux';
@@ -22,6 +27,18 @@ export const ReviewsSection: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+
+  const toggleExpanded = (id: string) =>
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+
+  const inputClass = `w-full h-12 border rounded-lg px-3 text-sm focus:outline-none focus:border-amber-500 ${
+    darkMode ? 'bg-neutral-950 border-neutral-800' : 'bg-white border-neutral-200'
+  }`;
 
   // New review form
   const [guestName, setGuestName] = useState('');
@@ -97,9 +114,36 @@ export const ReviewsSection: React.FC = () => {
             {getUiText('Tüm yorumlar yayınlanmadan önce ekibimiz tarafından tek tek incelenip onaylanır.', 'All reviews are individually reviewed and approved by our team before publishing.', language)}
           </p>
 
+          {/* Google İşletme Profili puanı. Değişince GOOGLE_RATING / GOOGLE_REVIEW_COUNT güncellenmeli. */}
+          <a
+            href={GOOGLE_PROFILE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-fit mx-auto items-center justify-center gap-3 mb-6"
+          >
+            <span className="text-5xl font-serif font-bold leading-none">
+              {GOOGLE_RATING.toFixed(1)}
+            </span>
+            <div className="text-left">
+              <div className="flex items-center gap-0.5">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star key={i} className="w-4 h-4 text-amber-400 fill-amber-400" />
+                ))}
+              </div>
+              <span className="text-sm opacity-70 underline-offset-2 hover:underline">
+                {getUiText(`Google'da ${GOOGLE_REVIEW_COUNT} yorum`, `${GOOGLE_REVIEW_COUNT} Google reviews`, language)}
+              </span>
+            </div>
+          </a>
+
+          {/* İkincil buton: sayfanın altın ana eylemi rezervasyondur */}
           <button
             onClick={() => setModalOpen(true)}
-            className="px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold text-xs sm:text-sm transition-all shadow-md inline-flex items-center gap-2"
+            className={`min-h-12 px-6 rounded-full border bg-transparent font-medium text-sm transition-colors duration-300 ease-out motion-reduce:transition-none inline-flex items-center gap-2 ${
+              darkMode
+                ? 'border-neutral-700 text-white hover:border-neutral-500'
+                : 'border-neutral-300 text-neutral-900 hover:border-neutral-500'
+            }`}
           >
             <Plus className="w-4 h-4" />
             <span>{getUiText('Deneyiminizi Paylaşın', 'Share Your Experience', language)}</span>
@@ -129,13 +173,11 @@ export const ReviewsSection: React.FC = () => {
             {reviews.map((rev, idx) => (
               <ScrollReveal key={rev.id} delay={(idx % 2) * 0.1}>
               <div
-                className={`rounded-3xl border p-6 sm:p-8 shadow-lg flex flex-col justify-between transition-all ${
-                  darkMode
-                    ? 'bg-neutral-900/60 border-neutral-800 hover:border-amber-500/40'
-                    : 'bg-white border-neutral-200 hover:border-amber-500/40 shadow-sm'
+                className={`h-full rounded-2xl border p-6 sm:p-8 flex flex-col justify-between transition-[box-shadow,transform] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+                  darkMode ? 'bg-neutral-900 border-neutral-800' : 'bg-white border-neutral-200'
                 }`}
               >
-                <div>
+                <div className="mb-4">
                   {/* Rating & Verified badge */}
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-1">
@@ -145,37 +187,56 @@ export const ReviewsSection: React.FC = () => {
                           className={`w-4 h-4 ${
                             i < rev.rating
                               ? 'text-amber-400 fill-amber-400'
-                              : 'text-neutral-300'
+                              : darkMode ? 'text-neutral-700' : 'text-neutral-300'
                           }`}
                         />
                       ))}
                     </div>
 
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+                    <span className={`inline-flex items-center gap-1 text-xs font-medium ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`}>
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>{getUiText('Onaylı Yorum', 'Approved Review', language)}</span>
                     </span>
                   </div>
 
                   {/* Comment */}
-                  <p className="text-sm sm:text-base leading-relaxed opacity-90 italic mb-6">
+                  <p
+                    className={`text-sm sm:text-base leading-relaxed opacity-90 ${
+                      expandedIds.has(rev.id) ? '' : 'line-clamp-3'
+                    }`}
+                  >
                     “{(rev.comment[language] || rev.comment.en)}”
                   </p>
+                  {/* shortcut: karakter sayısıyla tahmin, gerçek taşma ölçülmüyor; gerekirse ref ile scrollHeight kontrolüne geç */}
+                  {(rev.comment[language] || rev.comment.en).length > 160 && (
+                  <button
+                    type="button"
+                    onClick={() => toggleExpanded(rev.id)}
+                    aria-expanded={expandedIds.has(rev.id)}
+                    className="min-h-12 text-sm font-medium underline underline-offset-4 opacity-80 hover:opacity-100 mb-2"
+                  >
+                    {expandedIds.has(rev.id)
+                      ? getUiText('Daha az göster', 'Show less', language)
+                      : getUiText('Devamını oku', 'Read more', language)}
+                  </button>
+                  )}
                 </div>
 
                 {/* Guest Details Footer */}
-                <div className="flex items-center justify-between border-t pt-4 border-neutral-500/20 text-xs">
+                <div
+                  className={`flex items-center justify-between border-t pt-4 text-xs ${
+                    darkMode ? 'border-neutral-800' : 'border-neutral-200'
+                  }`}
+                >
                   <div>
-                    <h4 className="font-serif font-bold text-sm sm:text-base">
+                    <h4 className="font-serif font-semibold text-sm sm:text-base">
                       {rev.guestName}
                     </h4>
-                    <p className="opacity-70">{rev.city}</p>
+                    <p className="opacity-70">{[rev.city, rev.date].filter(Boolean).join(' · ')}</p>
                   </div>
-                  <div className="text-right">
-                    <span className="font-semibold text-amber-600 dark:text-amber-400 block">
-                      {(rev.stayType[language] || rev.stayType.en)}
-                    </span>
-                  </div>
+                  <span className="opacity-70 text-right">
+                    {(rev.stayType[language] || rev.stayType.en)}
+                  </span>
                 </div>
               </div>
               </ScrollReveal>
@@ -186,25 +247,28 @@ export const ReviewsSection: React.FC = () => {
 
       {/* NEW REVIEW MODAL */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-neutral-950/80 flex items-center justify-center p-4">
           <div
-            className={`max-w-lg w-full rounded-3xl border shadow-2xl p-6 sm:p-8 relative ${
+            role="dialog"
+            aria-modal="true"
+            className={`max-w-lg w-full max-h-[90vh] overflow-y-auto rounded-2xl border shadow-lg p-6 sm:p-8 relative ${
               darkMode ? 'bg-neutral-900 border-neutral-800 text-white' : 'bg-white border-neutral-200 text-neutral-900'
             }`}
           >
             <button
               onClick={closeModal}
-              className="absolute top-5 right-5 p-2 rounded-full hover:bg-neutral-500/20"
+              aria-label={getUiText('Kapat', 'Close', language)}
+              className="absolute top-3 right-3 w-12 h-12 flex items-center justify-center rounded-full text-2xl leading-none hover:bg-neutral-500/20"
             >
               &times;
             </button>
 
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-500">
-                <MessageSquareQuote className="w-5 h-5" />
+            <div className="flex items-center gap-3 mb-6 pr-12">
+              <div className={`w-10 h-10 shrink-0 rounded-full border flex items-center justify-center ${darkMode ? 'border-neutral-800' : 'border-neutral-200'}`}>
+                <MessageSquareQuote className="w-5 h-5 opacity-70" />
               </div>
               <div>
-                <h3 className="font-serif font-bold text-lg">
+                <h3 className="font-serif font-semibold text-lg">
                   {getUiText('Yorum Yazın & Değerlendirin', 'Write a Review & Rate', language)}
                 </h3>
                 <p className="text-xs opacity-70">
@@ -228,7 +292,7 @@ export const ReviewsSection: React.FC = () => {
                 </p>
                 <button
                   onClick={closeModal}
-                  className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-semibold text-sm"
+                  className="min-h-12 px-6 rounded-full bg-amber-500 hover:bg-amber-400 text-neutral-900 font-semibold text-sm transition-colors duration-300 ease-out"
                 >
                   {getUiText('Kapat', 'Close', language)}
                 </button>
@@ -236,7 +300,7 @@ export const ReviewsSection: React.FC = () => {
             ) : (
               <form onSubmit={handleAddReview} className="space-y-4 text-sm">
                 <div>
-                  <label className="block text-xs font-bold uppercase mb-1">
+                  <label className="block text-xs font-medium uppercase tracking-wider opacity-80 mb-1.5">
                     {getUiText('Adınız Soyadınız', 'Your Full Name', language)}
                   </label>
                   <input
@@ -245,13 +309,13 @@ export const ReviewsSection: React.FC = () => {
                     placeholder="Örn: Mehmet Özkan"
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
-                    className="w-full border rounded-xl px-3 py-2 text-sm bg-neutral-800/40 focus:outline-none focus:border-amber-500"
+                    className={inputClass}
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold uppercase mb-1">
+                    <label className="block text-xs font-medium uppercase tracking-wider opacity-80 mb-1.5">
                       {getUiText('Şehir / Ülke', 'City / Country', language)}
                     </label>
                     <input
@@ -259,17 +323,17 @@ export const ReviewsSection: React.FC = () => {
                       placeholder="İstanbul"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      className="w-full border rounded-xl px-3 py-2 text-sm bg-neutral-800/40 focus:outline-none focus:border-amber-500"
+                      className={inputClass}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase mb-1">
+                    <label className="block text-xs font-medium uppercase tracking-wider opacity-80 mb-1.5">
                       {getUiText('Tatil Türü', 'Stay Type', language)}
                     </label>
                     <select
                       value={stayType}
                       onChange={(e) => setStayType(e.target.value)}
-                      className="w-full border rounded-xl px-3 py-2 text-sm bg-neutral-800/40 focus:outline-none focus:border-amber-500"
+                      className={inputClass}
                     >
                       <option value="Balayı Tatili">{getUiText('Balayı Tatili', 'Honeymoon Vacation', language)}</option>
                       <option value="Aile Tatili">{getUiText('Aile Tatili', 'Family Holiday', language)}</option>
@@ -279,7 +343,7 @@ export const ReviewsSection: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase mb-1">
+                  <label className="block text-xs font-medium uppercase tracking-wider opacity-80 mb-1.5">
                     {getUiText('Puanınız', 'Your Rating', language)}
                   </label>
                   <div className="flex items-center gap-1">
@@ -288,7 +352,8 @@ export const ReviewsSection: React.FC = () => {
                         key={i}
                         type="button"
                         onClick={() => setRating(i + 1)}
-                        className="p-0.5"
+                        aria-label={`${i + 1} / 5`}
+                        className="w-12 h-12 flex items-center justify-center"
                       >
                         <Star
                           className={`w-6 h-6 transition-colors ${
@@ -301,7 +366,7 @@ export const ReviewsSection: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase mb-1">
+                  <label className="block text-xs font-medium uppercase tracking-wider opacity-80 mb-1.5">
                     {getUiText('Yorumunuz', 'Your Review', language)}
                   </label>
                   <textarea
@@ -312,7 +377,7 @@ export const ReviewsSection: React.FC = () => {
                     }
                     value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
-                    className="w-full border rounded-xl px-3 py-2 text-sm bg-neutral-800/40 focus:outline-none focus:border-amber-500"
+                    className={inputClass.replace('h-12', 'py-3')}
                   ></textarea>
                 </div>
 
@@ -329,7 +394,7 @@ export const ReviewsSection: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+                  className="w-full min-h-12 px-6 rounded-full bg-amber-500 hover:bg-amber-400 text-neutral-900 font-semibold text-sm transition-colors duration-300 ease-out flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   <Send className="w-4 h-4" />
                   <span>

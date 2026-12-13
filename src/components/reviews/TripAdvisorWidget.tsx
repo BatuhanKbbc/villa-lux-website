@@ -19,7 +19,7 @@ export const TripAdvisorWidget: React.FC = () => {
       <img
         src="https://static.tacdn.com/img2/brand_refresh/Tripadvisor_lockup_horizontal_secondary_registered.svg"
         alt="TripAdvisor"
-        className="h-4 sm:h-5"
+        className="h-4 sm:h-5 dark:brightness-0 dark:invert"
       />
       <span>Yorum Yaz</span>
     </a>

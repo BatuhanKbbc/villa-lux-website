@@ -11,3 +11,14 @@ Kurallar:
 - `isci`'nin raporuna körü körüne güvenme: düzenleyeceğin satırları kendin okuyup doğrula.
 - Kullanıcıyla Türkçe konuş.
 - Gizli dosyaları (`.env`, `keys.json`, API anahtarları) gerekmedikçe okuma ve içeriklerini asla yanıta yazma.
+
+# Tasarım
+
+Arayüze dokunan her işte (yeni bileşen, stil değişikliği, sayfa düzeni) önce tasarım kurallarını oku ve uy:
+
+@DESIGN.md
+
+# Dersler (hata defteri)
+
+Bir hatayı düzelttiğinde ya da kullanıcı seni bir konuda düzelttiğinde buraya tek satırlık bir ders ekle: "- [tarih] ne oldu → bundan sonra ne yapılacak". Yeni bir işe başlamadan önce bu listeyi oku ve aynı hatayı tekrarlama. Liste 30 satırı geçerse eski ve artık geçersiz dersleri birleştir.
+
