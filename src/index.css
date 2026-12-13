@@ -3,6 +3,12 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  /* Yandan kayarak gelen (ScrollReveal left/right) ögeler görünene kadar sayfayı yatay taşırıyordu.
+     clip, hidden'ın aksine kaydırma kabı oluşturmaz; sticky öğeler bozulmaz. */
+  html, body {
+    overflow-x: clip;
+  }
+
   html {
     scroll-behavior: smooth;
     font-family: 'Plus Jakarta Sans', sans-serif;

@@ -16,11 +16,14 @@ export const TripAdvisorWidget: React.FC = () => {
       rel="noopener noreferrer"
       className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-neutral-500/30 hover:border-amber-500/50 hover:bg-amber-500/10 transition-all text-xs sm:text-sm font-semibold"
     >
-      <img
-        src="https://static.tacdn.com/img2/brand_refresh/Tripadvisor_lockup_horizontal_secondary_registered.svg"
-        alt="TripAdvisor"
-        className="h-4 sm:h-5 dark:brightness-0 dark:invert"
-      />
+      {/* Koyu temada logo kendi renkleriyle beyaz bir zeminde durur; filtre logoyu bozuyordu */}
+      <span className="inline-flex items-center dark:bg-white dark:rounded-full dark:px-2 dark:py-1">
+        <img
+          src="https://static.tacdn.com/img2/brand_refresh/Tripadvisor_lockup_horizontal_secondary_registered.svg"
+          alt="TripAdvisor"
+          className="h-4 sm:h-5"
+        />
+      </span>
       <span>Yorum Yaz</span>
     </a>
   );
