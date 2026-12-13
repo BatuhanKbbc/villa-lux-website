@@ -9,7 +9,9 @@ colors:
   gold: "#f59e0b"          # amber-500 — TEK vurgu rengi: birincil butonlar, seçili tarih, ikon vurguları
   gold-strong: "#d97706"   # amber-600 — açık temada altın metin, butonun basılı hali
   gold-soft: "#fbbf24"     # amber-400 — koyu temada altın metin ve hover
-  logo-gold: "#D4AF37"     # yalnızca logo ve süs ögeleri (zeytin dalı, çiçek); arayüzde kullanma
+  logo-sun: "#C5A059"      # logodaki güneş (Lux Group "Kemer & Ufuk"); logo dışında kullanma
+  logo-cream: "#F6F1E7"    # logo kemeri ve yazısı, koyu zemin
+  logo-olive: "#3E4A2F"    # logo kemeri ve yazısı, açık zemin
   canvas-dark: "#0a0a0a"   # neutral-950 — koyu tema zemini
   surface-dark: "#171717"  # neutral-900 — koyu tema kartları
   border-dark: "#262626"   # neutral-800 — koyu tema çizgileri
@@ -58,11 +60,11 @@ Bu dosya sitenin nasıl **görünmesi** gerektiğini anlatır. Yeni bir bileşen
 2. Mavi, mor, pembe veya yeni bir marka rengi **ekleme**. Yeşil (`success`) yalnızca müsaitlik ve onay için kullanılır, dekor değildir.
 3. Metin hiçbir zaman saf siyah (#000) olmaz: açık temada `ink`, koyu temada `ink-inverse`.
 4. Her bileşen **iki temada da** çalışmalı (`dark:` varyantları). Yalnız birinde test edilmiş bileşen bitmiş sayılmaz.
-5. Logo altını (`logo-gold` ve gradyanı) yalnızca logo ve süs ögelerinde kullanılır, butonlarda değil.
+5. Logo, Lux Group "Kemer & Ufuk" kimliğidir (`VillaLuxLogo.tsx`): kemerli kapı + altın güneş, yazı Cormorant Garamond. Güneş her zaman `logo-sun` kalır; kemer ve yazı koyu zeminde krem, açık zeminde zeytin. Logoyu esnetme, gölgesiz zemine parlama ekleme, eski çelenk/defne logosunu geri getirme. 48 px altında sade işaret (`ArchMarkSmall`) kullanılır.
 
 ## Tipografi kuralları
 
-- Başlıklar **Playfair Display**, geri kalan her şey **Plus Jakarta Sans**. Üçüncü bir font ekleme.
+- Başlıklar **Playfair Display**, geri kalan her şey **Plus Jakarta Sans**. Üçüncü bir font ekleme. Tek istisna: **Cormorant Garamond** yalnızca logo yazısında kullanılır.
 - Başlık ağırlığı 600-700, gövde 400-500. Gövde metnini kalın yazma.
 - Bölüm başında küçük, büyük harfli, harf aralığı geniş bir `label` ve altında serif başlık kullan. Bu, sitenin imza kalıbı.
 - Fiyatlar ve puan (5.0) büyük ve net yazılır. Güven veren rakamlar sayfanın en yüksek sesli tipografisidir.

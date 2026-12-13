@@ -134,7 +134,7 @@ export const Navbar: React.FC = () => {
             onClick={() => handleNavClick('home')}
             className="cursor-pointer flex items-center shrink-0 group py-1"
           >
-            <VillaLuxLogo variant="navbar" />
+            <VillaLuxLogo variant="navbar" tone={scrolled && !darkMode ? 'dark' : 'light'} />
           </div>
 
           {/* Desktop Navigation */}

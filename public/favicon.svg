@@ -1,17 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#D4AF37"/>
-      <stop offset="50%" stop-color="#FCF6BA"/>
-      <stop offset="100%" stop-color="#AA771C"/>
-    </linearGradient>
-    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#D4AF37"/>
-      <stop offset="100%" stop-color="#AA771C"/>
-    </linearGradient>
-  </defs>
-  <circle cx="32" cy="32" r="31" fill="#0a0a0a"/>
-  <circle cx="32" cy="32" r="29.5" fill="none" stroke="url(#ring)" stroke-width="2"/>
-  <text x="32" y="42" font-family="Georgia, 'Times New Roman', serif" font-size="28" font-weight="700"
-        text-anchor="middle" fill="url(#gold)" letter-spacing="0.5">VL</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#2F3824"/><path d="M124.8,461 V202.7 A131.2,131.2 0 0 1 387.2,202.7 V461" fill="none" stroke="#F6F1E7" stroke-width="41"/><clipPath id="sun"><rect x="104.3" y="51" width="303.4" height="262.4"/></clipPath><circle cx="256" cy="313.4" r="68.6" fill="#C5A059" clip-path="url(#sun)"/><rect x="169.7" y="319.6" width="172.7" height="22.6" rx="11.1" fill="#F6F1E7"/><rect x="206.2" y="368.8" width="99.6" height="22.6" rx="11.1" fill="#F6F1E7"/></svg>
